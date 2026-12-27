@@ -1,0 +1,201 @@
+# Frifim
+
+A minimal server-rendered Go application. The home page displays **Hello World**. The modular monolith provides a foundation for incremental development.
+
+## Stack and architecture
+
+Go 1.27.5, standard `net/http` and `log/slog`, templ 0.3.1118, HTMX 4.0.2, Tailwind CSS 4.3.5, PostgreSQL 19.0, pgx 5.14.1, sqlc 1.32.0, Goose 3.30.2 and Air 1.68.0. Versions are pinned in `.tool-versions`, `go.mod`, `Makefile`, frontend installation script and container definitions. Go serves locally embedded HTML resources, CSS and JavaScript. PostgreSQL runs independently and startup validates connectivity using a generated `SELECT 1` query. Migrations are embedded and run explicitly before deploying a new executable. The HTTP server handles SIGINT/SIGTERM and bounded shutdown. Future SSE handlers can manage their own write deadlines using `http.ResponseController`; background workers can use the process cancellation context.
+
+```
+cmd/server/          application wiring and executable commands
+internal/config/     environment configuration
+internal/database/   pooling, database checks, migration runner
+internal/database/queries/  generated sqlc code
+internal/http/       HTTP routing and handlers
+internal/views/      templ components
+internal/assets/     CSS input and embedded frontend files
+db/migrations/       Goose SQL migrations
+db/queries/          sqlc SQL inputs
+deployments/         Compose and systemd configuration
+scripts/             development tool and watcher scripts
+```
+
+Official references: [Go](https://go.dev/doc/), [templ](https://templ.guide/), [HTMX](https://htmx.org/docs/), [Tailwind](https://tailwindcss.com/docs/installation/tailwind-cli), [pgx](https://github.com/jackc/pgx), [sqlc](https://docs.sqlc.dev/), [Goose](https://github.com/pressly/goose), [PostgreSQL](https://www.postgresql.org/docs/), [Docker Compose](https://docs.docker.com/compose/).
+
+## Prerequisites and first-time setup
+
+Install Go, Git, Make, curl, Docker Engine/Desktop and Docker Compose v2. The optional asdf setup pins Go:
+
+```sh
+asdf plugin add golang https://github.com/asdf-community/asdf-golang.git
+asdf install
+make setup
+```
+
+`make setup` installs the pinned Go tools and standalone Tailwind into `.tools/`, downloads HTMX, generates source and CSS, downloads Go dependencies and creates `.env` if missing. The first run requires Internet access. macOS and Linux AMD64/ARM64 are supported for development.
+
+## Running locally and development workflow
+
+```sh
+make db-up
+make migrate-up
+make dev
+```
+
+Visit [http://localhost:8080](http://localhost:8080). `make dev` starts PostgreSQL if needed, generates code, runs Air and watches Tailwind CSS. Save Go, templ, SQL or frontend asset files to rebuild/restart automatically. Stop the watchers with Ctrl+C. `make db-down` stops the development database and preserves its data. Run `make fmt` before committing.
+
+The server binds to all interfaces by default. On another device on the same trusted Wi-Fi network, use the computer's LAN IP and port 8080. On macOS find the address with `ipconfig getifaddr en0`, or on Linux use `hostname -I`. Allow the port through your local firewall if necessary.
+
+## Configuration
+
+Copy `.env.example` to `.env` and set values using shell-compatible syntax, quoting values that contain shell metacharacters. The Makefile sources this file for local commands. For direct executable use, export the variables or use your process manager. Production uses an independent environment file.
+
+| Variable | Default / usage |
+| --- | --- |
+| `HTTP_ADDR` | `:8080` (all interfaces) |
+| `HTTP_READ_TIMEOUT` | `10s` |
+| `HTTP_READ_HEADER_TIMEOUT` | `5s` |
+| `HTTP_WRITE_TIMEOUT` | `30s` |
+| `HTTP_IDLE_TIMEOUT` | `60s` |
+| `SHUTDOWN_TIMEOUT` | `10s` |
+| `DATABASE_URL` | Required PostgreSQL DSN; development example uses localhost |
+| `DB_MAX_CONNS` | `4` |
+| `DB_STARTUP_TIMEOUT` | `15s` |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Compose initialization values |
+| `APP_PORT`, `APP_VERSION` | Production Compose host port and image tag |
+
+Use a URL-encoded password in a DSN when it contains special characters. PostgreSQL credentials are initialized on first volume creation; changing the environment alone does not rotate existing credentials.
+
+## Database management
+
+```sh
+make db-up
+make migrate-create name=example
+make migrate-up
+make migrate-status
+make migrate-down
+make db-down
+```
+
+Create migrations only when schema changes are needed. Edit the new SQL file with Goose Up and Down statements. The baseline uses only `SELECT 1`. Migrations are versioned, transactional by default and explicitly applied using the executable. Apply one deployment's migrations at a time. Review rollback SQL and back up data before destructive migrations. `migrate-down` reverses the most recent migration.
+
+## Code generation and checks
+
+```sh
+make generate
+make fmt
+make lint
+make test
+make test-integration
+```
+
+Edit `.templ` files, SQL migrations and queries, and `internal/assets/input.css`. Commit generated `*_templ.go`, `internal/database/queries/*.go`, compiled `internal/assets/static/app.css`, vendored `htmx.min.js` and frontend license files, `go.mod` and `go.sum`. Keep `.tools/`, `bin/`, `tmp/` and local environment files out of Git. Unit tests require no database; integration tests have an `integration` build tag and use the development DSN. `make lint` uses Go vet and formatting checks. `make clean` removes build outputs.
+
+## Production builds
+
+```sh
+make setup
+make build
+make build-linux
+file bin/frifim-linux-*
+```
+
+The Linux executables support AMD64 and ARM64, with CGO disabled. They contain compiled HTML components, static CSS, HTMX and SQL migrations. Production requires only an executable and a reachable PostgreSQL service. The executable exposes `migrate up`, `migrate status`, `migrate down` and `healthcheck [URL]` commands.
+
+## Docker Compose deployment (recommended)
+
+Install Docker and Compose on your Linux server. From the repository root:
+
+```sh
+cp deployments/production.env.example .env.production
+chmod 600 .env.production
+openssl rand -hex 32
+```
+
+Replace both password placeholders with the generated value. Keep `DATABASE_URL` pointed at the Compose service `db`. Set `APP_VERSION` to a release identifier for updates. Then:
+
+```sh
+docker compose --env-file .env.production -f deployments/compose.prod.yml up -d --build
+docker compose --env-file .env.production -f deployments/compose.prod.yml ps -a
+docker compose --env-file .env.production -f deployments/compose.prod.yml logs app migrate
+```
+
+Compose waits for PostgreSQL, runs the one-shot embedded Goose migration command, and then starts the non-root application container. PostgreSQL is stored in a named volume and has no published host port. `/healthz` checks SQL connectivity. Visit `http://SERVER_LAN_IP:8080` (or your configured `APP_PORT`). The scratch runtime contains only the executable and CA certificates. To explicitly build another architecture, use `docker build --platform linux/amd64 -t frifim:amd64 .` or `docker build --platform linux/arm64 -t frifim:arm64 .`.
+
+## Native Linux deployment
+
+Provision PostgreSQL on the host or a reachable server. For example, with PostgreSQL administrative access on the database host:
+
+```sh
+sudo -u postgres createuser --pwprompt frifim
+sudo -u postgres createdb -O frifim frifim
+```
+
+On the application host choose the executable matching `uname -m` (`aarch64` for ARM64 and `x86_64` for AMD64). Copy it and the checked-in service definition to the host, then install:
+
+```sh
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin frifim
+sudo install -d /opt/frifim /etc/frifim
+sudo install -m 755 bin/frifim-linux-arm64 /opt/frifim/frifim
+sudo install -m 600 .env.example /etc/frifim/frifim.env
+sudoedit /etc/frifim/frifim.env
+sudo install -m 644 deployments/frifim.service /etc/systemd/system/frifim.service
+```
+
+Set `DATABASE_URL` for the actual host, database and credentials. Use certificate-verified TLS for remote database connections where supported. The root-owned environment file is read by systemd. To apply migrations, export it in a privileged shell and run the executable as the service user:
+
+```sh
+sudo sh -c 'set -a; . /etc/frifim/frifim.env; set +a; exec runuser -u frifim -- /opt/frifim/frifim migrate up'
+sudo systemctl daemon-reload
+sudo systemctl enable --now frifim
+sudo systemctl status frifim
+sudo journalctl -u frifim -f
+```
+
+Use `sudo systemctl restart frifim` after changing configuration. Ensure the application port is reachable on the trusted LAN.
+
+## Raspberry Pi
+
+Use Raspberry Pi OS 64-bit and check `uname -m` returns `aarch64`. For Compose, install Docker with the ARM64 Compose plugin and follow the Compose instructions. The same Dockerfile builds on AMD64 and ARM64. For native deployment, run `make build-linux` on your workstation and copy `bin/frifim-linux-arm64` and deployment files to the Pi using `scp`. Use the native installation steps. The default pool size fits a small server; adjust according to actual load. Store PostgreSQL data on persistent reliable storage.
+
+## Backup and restore
+
+For Compose, define this helper in your shell in the repository root:
+
+```sh
+prod() { docker compose --env-file .env.production -f deployments/compose.prod.yml "$@"; }
+prod exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > frifim.dump
+```
+
+Copy backups off the server. To restore into an empty recovery database inside the running database container, then verify before switching the application DSN:
+
+```sh
+prod exec -T db sh -c 'createdb -U "$POSTGRES_USER" frifim_recovery'
+prod exec -T db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d frifim_recovery' < frifim.dump
+```
+
+On native deployments use `pg_dump -Fc -d "$DATABASE_URL" > frifim.dump` and `pg_restore --exit-on-error -d "$RECOVERY_DATABASE_URL" frifim.dump` with a newly provisioned empty database. Use client tools matching the server major version.
+
+## Updates and rollback
+
+Take a backup, inspect the new migrations and choose a unique `APP_VERSION`. With the `prod` helper above:
+
+```sh
+prod build
+prod stop app
+prod rm -f migrate
+prod up -d
+prod ps -a
+```
+
+For rollback, stop the application and determine schema compatibility. If a rollback migration is required, run `prod run --rm migrate migrate down` while the newer image is still selected. Set `APP_VERSION` to the previous locally retained image tag and run `prod up -d --no-build` after removing the old migration container. Do not remove the database volume. Restore from backup when migrations cannot safely reverse the change.
+
+For native updates, stop the service, retain the previous executable, install the new one and run `migrate up` using the environment and service user as documented above. Start the service and verify `/healthz`. For rollback, stop the service, reverse compatible migrations using the newer binary or restore a backup, replace it with the retained binary and start the service.
+
+## Troubleshooting
+
+- Startup errors: check the DSN, Compose database health, port availability and credentials. Use `make db-up` and `make migrate-status`.
+- Missing assets or generated files: run `make setup` and `make generate`. Verify `/assets/app.css` and `/assets/htmx.min.js` in the browser network panel.
+- Watcher problems: restart `make dev` and inspect Air's build output. Ensure the tools are installed and Go is on PATH.
+- LAN connection failures: verify the address, port and firewall, and ensure the devices share a network that permits peer connections. Open the LAN URL from the server first.
+- Production problems: inspect service logs and the migration container status. `curl -i http://localhost:8080/healthz` should return HTTP 204.

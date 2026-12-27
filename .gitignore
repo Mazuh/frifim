@@ -1,0 +1,7 @@
+.env
+.env.production
+/bin/
+/.tools/
+/tmp/
+.DS_Store
+*.log

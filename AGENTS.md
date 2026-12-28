@@ -17,3 +17,9 @@
 - Future assistant integrations should expose focused MCP tools through the official Go MCP SDK over Streamable HTTP. Prioritize direct local-network connections from Codex Desktop or compatible MCP clients. Begin with read-only operations and add write operations as needed. Use individual, revocable, scoped credentials tied to the same user identity and household permissions as the web UI. Add OAuth when required by the client or deployment, and keep PostgreSQL private.
 - Keep the Raspberry Pi deployment viable. Choose a secure connection method for remote assistants when needed, checking current client eligibility and network requirements. Test tool contracts and authorization with deterministic fixtures; keep real model calls optional and outside routine CI.
 - Introduce model and MCP dependencies only when a concrete feature needs them. Defer plugin packaging, OAuth infrastructure, and remote network exposure until there is an integration to deliver.
+
+## Internationalization
+
+- Support English (United States, `en-US`), Portuguese (Brazil, `pt-BR`), and Spanish (Spain, `es-ES`). Default to `en-US` when no supported language is requested.
+- Write code, identifiers, comments, technical documentation, logs, database schemas, and commits in English. Keep user-facing translated strings centralized in `internal/i18n` and render them through templ.
+- Resolve the locale per request. Use `Accept-Language` until explicit per-user language preferences exist. Future explicit preferences should take precedence. Translate visible messages in all supported locales, and use locale-aware dates, numbers, currencies, and pluralization when those features are introduced. Keep persisted data locale-independent.

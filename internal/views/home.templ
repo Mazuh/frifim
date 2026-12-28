@@ -1,8 +1,10 @@
 package views
 
-templ Layout() {
+import "github.com/Mazuh/frifim/internal/i18n"
+
+templ Layout(locale i18n.Locale) {
 	<!DOCTYPE html>
-	<html lang="en">
+	<html lang={ locale.Tag.String() }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -16,8 +18,8 @@ templ Layout() {
 	</html>
 }
 
-templ Home() {
-	@Layout() {
-		<main class="p-8 text-2xl font-semibold">Hello World</main>
+templ Home(locale i18n.Locale) {
+	@Layout(locale) {
+		<main class="p-8 text-2xl font-semibold">{ locale.HelloWorld }</main>
 	}
 }

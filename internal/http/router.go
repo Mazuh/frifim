@@ -7,14 +7,19 @@ import (
 	"time"
 
 	"github.com/Mazuh/frifim/internal/assets"
+	"github.com/Mazuh/frifim/internal/i18n"
 	"github.com/Mazuh/frifim/internal/views"
 )
 
 func New(logger *slog.Logger, check func(context.Context) error) http.Handler {
 	mux := http.NewServeMux()
+	catalog := i18n.NewCatalog()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		locale := catalog.Match(r.Header.Get("Accept-Language"))
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := views.Home().Render(r.Context(), w); err != nil {
+		w.Header().Set("Content-Language", locale.Tag.String())
+		w.Header().Add("Vary", "Accept-Language")
+		if err := views.Home(locale).Render(r.Context(), w); err != nil {
 			logger.ErrorContext(r.Context(), "render home", "error", err)
 		}
 	})

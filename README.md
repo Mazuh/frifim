@@ -12,6 +12,7 @@ internal/config/     environment configuration
 internal/database/   pooling, database checks, migration runner
 internal/database/queries/  generated sqlc code
 internal/http/       HTTP routing and handlers
+internal/i18n/       locale selection and UI translations
 internal/views/      templ components
 internal/assets/     CSS input and embedded frontend files
 db/migrations/       Goose SQL migrations
@@ -65,6 +66,10 @@ Copy `.env.example` to `.env` and set values using shell-compatible syntax, quot
 | `APP_PORT`, `APP_VERSION` | Production Compose host port and image tag |
 
 Use a URL-encoded password in a DSN when it contains special characters. PostgreSQL credentials are initialized on first volume creation; changing the environment alone does not rotate existing credentials.
+
+## Internationalization
+
+Frifim supports English (United States, `en-US`), Portuguese (Brazil, `pt-BR`), and Spanish (Spain, `es-ES`). English is the default when the browser has no supported language preference. The server selects a locale using `Accept-Language`, sets the document language, and renders centralized translations from `internal/i18n`. Source code and technical documentation use English.
 
 ## Database management
 

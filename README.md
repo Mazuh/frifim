@@ -1,6 +1,6 @@
 # Frifim
 
-A minimal server-rendered Go application. The home page displays **Hello World**. The modular monolith provides a foundation for incremental development.
+**Home life, sorted.**
 
 ## Stack and architecture
 
@@ -199,3 +199,8 @@ For native updates, stop the service, retain the previous executable, install th
 - Watcher problems: restart `make dev` and inspect Air's build output. Ensure the tools are installed and Go is on PATH.
 - LAN connection failures: verify the address, port and firewall, and ensure the devices share a network that permits peer connections. Open the LAN URL from the server first.
 - Production problems: inspect service logs and the migration container status. `curl -i http://localhost:8080/healthz` should return HTTP 204.
+
+## License
+
+© [Mazuh](https://github.com/Mazuh),
+released under the [MIT License](LICENSE).

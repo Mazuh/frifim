@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Tests and builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install tools and generate code
+        run: make setup
+
+      - name: Verify formatting and generated files
+        run: |
+          make fmt
+          git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+
+      - name: Lint
+        run: make lint
+
+      - name: Unit tests
+        run: make test
+
+      - name: Start PostgreSQL and apply migrations
+        run: |
+          make db-up
+          make migrate-up
+          make migrate-status
+
+      - name: Integration tests
+        run: make test-integration
+
+      - name: Stop PostgreSQL
+        if: always()
+        run: make db-down
+
+      - name: Build Linux executables
+        run: make build-linux
+
+      - name: Build production container images
+        run: |
+          docker build --platform linux/amd64 -t frifim:ci-amd64 .
+          docker build --platform linux/arm64 -t frifim:ci-arm64 .

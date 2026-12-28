@@ -9,3 +9,11 @@
 - Preserve embedded assets and migrations, independent unit tests, graceful shutdown, and ARM64 support. Future SSE handlers should explicitly manage write deadlines and job workers should respect cancellation.
 - When applicable, leave a running local development server and provide a LAN URL (for example `http://192.168.1.10:8080`) so the user can test on their iPhone, iPad, MacBook and other devices on the network. Bind on all interfaces for LAN testing and verify the link where feasible.
 - GitHub Actions CI verifies formatting, generated files, tests, PostgreSQL migrations, and Linux AMD64/ARM64 builds. Deployment is manual.
+
+## AI and external assistants
+
+- Keep core household functionality independent of AI providers. Use shared Go application operations from the web UI and future AI adapters, with the same validation, authorization, and transaction rules.
+- When an AI feature is requested, use a hosted model API through a narrow adapter. Prefer structured responses, explicit tool schemas, and verifiable sources for external facts such as prices. Validate suggestions and preview consequential changes before applying them.
+- Future ChatGPT and other assistant integrations should expose focused MCP tools through the official Go MCP SDK over Streamable HTTP. Begin with read-only operations and add write operations as needed. Respect each user's identity and household membership, use scoped OAuth authorization for remote access, and keep PostgreSQL private.
+- Keep the Raspberry Pi deployment viable. Choose a secure connection method for remote assistants when needed, checking current client eligibility and network requirements. Test tool contracts and authorization with deterministic fixtures; keep real model calls optional and outside routine CI.
+- Introduce model and MCP dependencies only when a concrete feature needs them. Defer plugin packaging, OAuth infrastructure, and remote network exposure until there is an integration to deliver.

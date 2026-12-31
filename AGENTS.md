@@ -10,6 +10,12 @@
 - When applicable, leave a running local development server and provide a LAN URL (for example `http://192.168.1.10:8080`) so the user can test on their iPhone, iPad, MacBook and other devices on the network. Bind on all interfaces for LAN testing and verify the link where feasible.
 - GitHub Actions CI verifies formatting, generated files, tests, PostgreSQL migrations, and Linux AMD64/ARM64 builds. Deployment is manual.
 
+## Product and interface design
+
+- Read [`docs/product-design.md`](docs/product-design.md) before planning or implementing product features or interface changes. It records the agreed scope, finance and shopping workflows, household behavior, palette, and remaining design questions.
+- Use [`mockups/README.md`](mockups/README.md) to review the standalone interactive prototype. The mockups demonstrate the design direction and are separate from the Go application. The Home and shopping layouts, as well as detailed financial business rules, are still open to discussion.
+- For authentication or signup planning, also read [`mockups/signup-notes.md`](mockups/signup-notes.md).
+
 ## AI and external assistants
 
 - Keep core household functionality independent of AI providers. Use shared Go application operations from the web UI and future AI adapters, with the same validation, authorization, and transaction rules.

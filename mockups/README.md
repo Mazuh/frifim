@@ -10,4 +10,6 @@ Open `http://localhost:8765/` or the laptop's LAN address on port 8765 for the p
 
 The prototype is a standalone HTML/CSS/JavaScript sample with fictional data, local interface interactions and native dialogs. Login and signup accept any input and do not send or store credentials. Creation forms simulate submission. Demo item states reset on reload. Theme, language, the most recently selected example household, and its default currency are stored in the browser. Monthly budget totals use illustrative exchange rates. The application backend and database are independent of this prototype.
 
+See the [product and interface design brief](../docs/product-design.md) for the agreed workflows, palette, and open design questions.
+
 See [signup and account planning](signup-notes.md) for the initial account data proposal and privacy research for future deployment.

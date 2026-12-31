@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-US" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Frifim — Protótipo</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <script src="i18n.js?v=1" defer></script>
+  <script src="app.js?v=4" defer></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 9V6a3 3 0 0 1 3-3h13v5M3 8h17a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><path d="M21 12h-5a2 2 0 0 0 0 4h5"/></symbol>
+    <symbol id="i-basket" viewBox="0 0 24 24"><path d="m4 10 2 10h12l2-10M2 10h20M8 10l4-7 4 7M10 14v3m4-3v3"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="i-down-left" viewBox="0 0 24 24"><path d="M17 7 7 17m0-10v10h10"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11V8a2 2 0 0 1 2-2h16M7 22l-4-4 4-4m14-1v3a2 2 0 0 1-2 2H3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4c0 9-4 15-11 15-4 0-5-3-5-6C4 7 10 5 20 4ZM4 21l10-10"/></symbol>
+    <symbol id="i-bottle" viewBox="0 0 24 24"><path d="M9 3h6v3l3 4v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9l3-4zM6 12h12"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M3 8h14v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM17 9h2a2 2 0 0 1 0 5h-2M3 22h17M7 3v2m4-2v2m4-2v2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 18 5-5 4 4 4-6 5 6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 1 1 0 6m2 3a5 5 0 0 1 3 4v3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5M3 21l5-1 13-13-5-5L3 15z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M20 11a7 7 0 0 1-7 7H8l-5 3V11a8 8 0 0 1 8-8h2a7 7 0 0 1 7 8Z"/><path d="M7 9h9M7 13h6"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegação">
+      <a class="brand" href="#home" aria-label="Frifim, início"><img class="brand-logo" src="assets/logo-light.svg" alt="Frifim"></a>
+      <nav class="main-nav">
+        <a href="#home" data-nav="home" class="nav-link"><svg class="icon"><use href="#i-home"/></svg> Início</a>
+        <a href="#finance" data-nav="finance" class="nav-link"><svg class="icon"><use href="#i-wallet"/></svg> Finanças</a>
+        <a href="#shopping" data-nav="shopping" class="nav-link"><svg class="icon"><use href="#i-basket"/></svg> Compras</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <button class="nav-link plain" data-dialog="account-settings"><svg class="icon"><use href="#i-settings"/></svg> Configurações</button>
+        <div class="family-profile"><span class="avatar orange-avatar"><svg class="icon"><use href="#i-users"/></svg></span><div><strong id="sidebar-family-name">Nossa casa</strong><small id="sidebar-member-count">2 membros</small></div></div>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <a href="#home" class="mobile-brand" aria-label="Início"><img class="brand-logo" src="assets/logo-light.svg" alt="Frifim"></a>
+        <div class="top-context"><details class="dropdown family-dropdown"><summary class="family-switch"><span id="current-family-name">Nossa casa</span><svg class="icon tiny"><use href="#i-down"/></svg></summary><div class="popup family-menu" id="family-menu"></div></details><svg class="icon small breadcrumb-divider"><use href="#i-right"/></svg><strong id="top-page">Início</strong></div>
+        <div class="top-controls">
+          <details class="dropdown theme-dropdown"><summary class="icon-button" aria-label="Aparência" title="Aparência"><svg class="icon" id="theme-icon"><use href="#i-monitor"/></svg><svg class="icon tiny"><use href="#i-down"/></svg></summary><div class="popup theme-menu">
+            <button data-theme-choice="system"><svg class="icon"><use href="#i-monitor"/></svg> Sistema <span class="selected-dot"></span></button>
+            <button data-theme-choice="light"><svg class="icon"><use href="#i-sun"/></svg> Claro <span class="selected-dot"></span></button>
+            <button data-theme-choice="dark"><svg class="icon"><use href="#i-moon"/></svg> Escuro <span class="selected-dot"></span></button>
+          </div></details>
+          <button class="avatar profile-button" data-dialog="account-settings" aria-label="Sua conta">M</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="page" id="page-home" data-page="home">
+          <div class="page-heading home-heading"><div><div class="eyebrow">Segunda-feira, 28 de dezembro</div><h1>Início</h1><p>O que precisa da sua atenção hoje.</p></div><div class="avatar-stack" id="home-family-avatars" aria-label="Membros da família"><span class="avatar">M</span><span class="avatar second-avatar">A</span></div></div>
+          <div class="dashboard-grid">
+            <article class="card home-budget">
+              <div class="card-title"><div class="section-icon"><svg class="icon"><use href="#i-wallet"/></svg></div><div><h2>Finanças de dezembro</h2><p>Dezembro de 2026</p></div><a class="subtle-link push-right" href="#finance">Ver detalhes <svg class="icon small"><use href="#i-right"/></svg></a></div>
+              <div class="balance-value"><span>Sobra prevista</span><strong id="home-remaining">€ 2.431,01</strong><span class="pill success"><svg class="icon tiny"><use href="#i-check"/></svg> Orçamento positivo</span></div>
+              <div class="budget-bar" id="home-budget-bar"></div>
+              <div class="legend-grid home-legend"><div><span class="legend-key spend"></span>Despesas<strong id="home-expense">€ 3.548,99</strong></div><div><span class="legend-key free"></span>Disponível<strong id="home-free">€ 2.431,01</strong></div></div>
+              <div class="card-footer"><span>Receita prevista</span><strong id="home-income">€ 5.980,00</strong></div>
+            </article>
+            <article class="card dashboard-shopping">
+              <div class="card-title"><div class="section-icon"><svg class="icon"><use href="#i-basket"/></svg></div><div><h2>Listas de compras</h2><p>Compartilhadas com a família</p></div><a class="subtle-link push-right" href="#shopping" aria-label="Abrir compras"><svg class="icon"><use href="#i-right"/></svg></a></div>
+              <div id="home-lists" class="home-lists"></div>
+              <button class="button secondary full-width" data-dialog="new-list"><svg class="icon small"><use href="#i-plus"/></svg> Nova lista</button>
+            </article>
+            <article class="card attention-card">
+              <div class="card-title"><div class="section-icon warning-icon"><svg class="icon"><use href="#i-clock"/></svg></div><div><h2>Pagamentos para revisar</h2><p id="home-pending-count">2 itens em dezembro</p></div><a class="subtle-link push-right" href="#finance">Ver todos <svg class="icon small"><use href="#i-right"/></svg></a></div>
+              <div id="home-pending-rows"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page finance-page" id="page-finance" data-page="finance" hidden>
+          <div class="page-heading"><h1>Finanças</h1></div>
+          <div class="month-toolbar"><div class="month-switch"><button id="previous-month" class="icon-button" aria-label="Mês anterior"><svg class="icon"><use href="#i-left"/></svg></button><h2 id="month-label">Dezembro de 2026</h2><button id="next-month" class="icon-button" aria-label="Próximo mês"><svg class="icon"><use href="#i-right"/></svg></button><span id="month-tag" class="pill neutral">Mês atual</span></div><button id="current-month" class="text-button" hidden>Ir para mês atual</button></div>
+          <div class="card finance-summary">
+            <div class="summary-heading"><span>Totais previstos</span><div class="totals-currency"><span>Em</span><div id="display-currency-picker"></div></div></div>
+            <div class="summary-metrics" id="finance-metrics"></div>
+            <p class="currency-hint" id="currency-hint">Câmbio ilustrativo · Valores dos itens em suas moedas originais.</p>
+          </div>
+          <div class="card budget-table-card">
+            <div class="table-toolbar"><h2>Itens do mês</h2><div class="table-actions"><button class="button primary compact" data-dialog="budget-item"><svg class="icon small"><use href="#i-plus"/></svg> Novo item</button><button class="icon-button finance-settings-button" data-dialog="finance-settings" aria-label="Configurações de finanças" title="Configurações de finanças"><svg class="icon"><use href="#i-settings"/></svg></button></div></div>
+            <div id="source-filter-strip" class="source-filter-strip" hidden></div>
+            <div class="budget-table"><div class="table-header budget-grid"><span>Item</span><span>Valor</span><span class="payment-cell">Pagamento</span><span class="next-month-cell">Próximo mês</span><span>Situação</span></div><div id="budget-rows"></div></div>
+            <div class="table-bottom"><span><svg class="icon small"><use href="#i-shield"/></svg> Essencial</span><span><svg class="icon small note-legend-icon"><use href="#i-note"/></svg> Observações</span></div>
+          </div>
+        </section>
+
+        <section class="page" id="page-shopping" data-page="shopping" hidden>
+          <div class="page-heading"><div><h1>Compras</h1><p>Listas da casa, sempre disponíveis para todos.</p></div><button class="button primary" data-dialog="new-list"><svg class="icon"><use href="#i-plus"/></svg> Nova lista</button></div>
+          <div class="shopping-layout">
+            <div class="list-sidebar"><div class="list-sidebar-heading"><h2>Minhas listas</h2><button class="icon-button" data-dialog="new-list" aria-label="Adicionar lista"><svg class="icon"><use href="#i-plus"/></svg></button></div><div id="shopping-lists" class="shopping-lists"></div></div>
+            <article class="card shopping-main"><div class="shopping-header"><div><div class="shopping-title"><h2 id="list-name">Compras semanais</h2><span id="list-currency" class="pill neutral">EUR</span></div><div class="shopping-meta"><span class="avatar-stack small-stack" id="shopping-family-avatars"><span class="avatar">M</span><span class="avatar second-avatar">A</span></span><span>Compartilhada</span><span class="meta-dot"></span><span id="shopping-count"></span></div></div><details class="dropdown list-dropdown"><summary class="button secondary compact" aria-label="Opções da lista"><svg class="icon"><use href="#i-more"/></svg></summary><div class="popup"><button data-action="reset-list"><svg class="icon small"><use href="#i-repeat"/></svg> Desmarcar todos</button><button data-dialog="duplicate-list"><svg class="icon small"><use href="#i-list"/></svg> Duplicar lista</button><button data-dialog="list-settings"><svg class="icon small"><use href="#i-settings"/></svg> Editar lista</button></div></details></div>
+              <div id="shopping-progress" class="shopping-progress"></div>
+              <div class="shopping-add"><button class="button primary" data-dialog="shopping-item"><svg class="icon"><use href="#i-plus"/></svg> Adicionar item</button><button class="button secondary" data-dialog="new-section"><svg class="icon small"><use href="#i-folder"/></svg> Nova seção</button></div>
+              <div id="shopping-sections"></div>
+              <div id="shopping-total" class="shopping-total"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+      <footer class="desktop-footer">Frifim <span>·</span> Protótipo de interface</footer>
+    </div>
+    <nav class="mobile-nav" aria-label="Navegação principal"><a href="#home" data-nav="home"><svg class="icon"><use href="#i-home"/></svg><span>Início</span></a><a href="#finance" data-nav="finance"><svg class="icon"><use href="#i-wallet"/></svg><span>Finanças</span></a><a href="#shopping" data-nav="shopping"><svg class="icon"><use href="#i-basket"/></svg><span>Compras</span></a></nav>
+  </div>
+
+  <dialog id="modal" aria-labelledby="modal-title"><div class="dialog-header"><div><h2 id="modal-title"></h2><p id="modal-description"></p></div><button class="icon-button" data-close aria-label="Fechar"><svg class="icon"><use href="#i-x"/></svg></button></div><div id="modal-content"></div></dialog>
+  <div id="toast" class="toast" role="status" hidden><svg class="icon"><use href="#i-check"/></svg><span></span></div>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-US" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Frifim is an open-source, self-hostable organizer for household finances and shared shopping lists.">
+  <title>Frifim — Home life, sorted.</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="auth.css">
+  <script src="i18n.js?v=1" defer></script>
+  <script src="auth.js" defer></script>
+</head>
+<body class="auth-page">
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></symbol>
+    <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  </svg>
+  <header class="auth-topbar">
+    <div class="auth-preferences">
+      <label class="auth-preference"><svg class="icon small"><use href="#i-globe"/></svg><span>Idioma</span><select id="public-language" aria-label="Idioma"></select></label>
+      <label class="auth-preference"><svg class="icon small"><use href="#i-sun"/></svg><span>Aparência</span><select id="public-theme" aria-label="Aparência"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
+    </div>
+  </header>
+  <main class="auth-layout">
+    <section class="auth-intro" aria-label="Frifim">
+      <a href="index.html"><img class="auth-logo" src="assets/logo-light.svg" alt="Frifim"></a>
+      <h1>A vida em casa, em ordem.</h1>
+      <p class="auth-intro-copy">Finanças e listas de compras da família, em um só lugar.</p>
+      <div class="auth-open-source"><span>Código aberto, hospedagem própria.</span><a class="github-link" href="https://github.com/Mazuh/frifim" target="_blank" rel="noopener noreferrer">Ver no GitHub <svg class="icon small"><use href="#i-up-right"/></svg></a></div>
+    </section>
+    <section class="card auth-card" aria-label="Conta">
+      <div data-auth-screen="login">
+        <div class="auth-card-heading"><h2>Bem-vindo de volta</h2><p>Entre para organizar sua casa.</p></div>
+        <form class="auth-form" id="login-form" novalidate>
+          <label class="form-field">E-mail<input type="email" name="email" autocomplete="email" inputmode="email" placeholder="nome@exemplo.com"></label>
+          <label class="form-field">Senha<input type="password" name="password" autocomplete="current-password" placeholder="Sua senha"></label>
+          <button type="submit" class="button primary full-width" disabled>Entrar <svg class="icon small"><use href="#i-right"/></svg></button>
+        </form>
+        <p class="auth-switch">Ainda não tem uma conta? <a href="#signup">Criar conta</a></p>
+      </div>
+      <div data-auth-screen="signup" hidden>
+        <div class="auth-card-heading"><h2>Criar conta</h2><p>Uma conta para sua casa.</p></div>
+        <form class="auth-form" id="signup-form" novalidate>
+          <div class="auth-form-grid">
+            <label class="form-field">Nome de exibição<input name="displayName" autocomplete="nickname" placeholder="Seu nome ou apelido"></label>
+            <label class="form-field">E-mail<input type="email" name="email" autocomplete="email" inputmode="email" placeholder="nome@exemplo.com"></label>
+            <label class="form-field">Senha<input type="password" name="password" autocomplete="new-password" placeholder="Criar uma senha"></label>
+            <label class="form-field">Confirmar senha<input type="password" name="confirmPassword" autocomplete="new-password" placeholder="Repetir senha"></label>
+            <label class="form-field">Código de convite (opcional)<input name="invite" autocomplete="off" placeholder="Código recebido"></label>
+            <label class="form-field">Idioma da conta<select id="signup-language" name="language"></select></label>
+          </div>
+          <label class="auth-consent"><input type="checkbox" name="betaAcknowledgement"><span>Confirmo que tenho 18 anos ou mais e entendo que o Frifim está em beta e é fornecido como está.</span></label>
+          <button type="submit" class="button primary full-width" disabled>Criar conta <svg class="icon small"><use href="#i-right"/></svg></button>
+        </form>
+        <p class="auth-switch">Já tem uma conta? <a href="#login">Entrar</a></p>
+      </div>
+      <div data-auth-screen="onboarding" hidden>
+        <span class="section-icon auth-step-icon"><svg class="icon"><use href="#i-home"/></svg></span>
+        <div class="auth-card-heading"><h2>Vamos preparar sua casa</h2><p>Dê um nome ao espaço que você vai compartilhar.</p></div>
+        <form class="auth-form" id="household-form" novalidate>
+          <label class="form-field">Nome da família<input name="household" placeholder="Ex.: Nossa casa"></label>
+          <p class="auth-hint">Você poderá convidar outras pessoas depois.</p>
+          <button type="submit" class="button primary full-width" disabled>Continuar <svg class="icon small"><use href="#i-right"/></svg></button>
+        </form>
+        <p class="auth-switch"><a href="#signup">Voltar</a></p>
+      </div>
+      <div data-auth-screen="join" hidden>
+        <span class="section-icon auth-step-icon"><svg class="icon"><use href="#i-check"/></svg></span>
+        <div class="auth-card-heading"><h2>Pronto para entrar</h2><p>Seu convite vincula a conta à família.</p></div>
+        <button type="button" class="button primary full-width" id="join-button">Abrir Frifim <svg class="icon small"><use href="#i-right"/></svg></button>
+        <p class="auth-switch"><a href="#signup">Voltar</a></p>
+      </div>
+    </section>
+  </main>
+  <footer class="auth-footer"><span>Prévia interativa. Use dados fictícios.</span><a href="app.html#home">Explorar o aplicativo <svg class="icon tiny"><use href="#i-right"/></svg></a></footer>
+</body>
+</html>

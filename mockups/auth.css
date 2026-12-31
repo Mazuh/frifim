@@ -29,6 +29,8 @@
 .auth-switch a:hover { text-decoration: underline; }
 .auth-step-icon { margin-bottom: 15px; }
 .auth-hint { color: var(--muted); font-size: 13px; }
+.auth-error { color: var(--danger); font-size: 13px; }
+.auth-form .form-field input[aria-invalid="true"] { border-color: var(--danger); }
 .auth-footer { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 18px; padding: 15px 20px 21px; text-align: center; color: var(--muted); font-size: 12px; }
 .auth-footer a { display: flex; align-items: center; gap: 3px; color: var(--primary-strong); font-weight: 600; }
 @media (max-width: 900px) {

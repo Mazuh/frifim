@@ -17,6 +17,7 @@ Frifim is an open-source, self-hostable household organizer. Its motto is **Home
 - Initially, assume invited adult members share responsibility and have full access to the household. Granular roles and per-item privacy are deferred.
 - The public entry is a compact, responsive homepage with the Frifim identity, motto, GitHub link and login form. Its theme and language settings are immediately accessible.
 - Signup uses a display name or nickname, email, password and password confirmation. Language can follow the system or an explicit preference. An invited user joins the target household; a new household creator chooses its name and can invite others later.
+- For the initial adult-only beta, signup asks for the date of birth neutrally and checks the 18-year minimum in the browser. Discard the date immediately after checking and keep age information, including the result, out of the account model and storage. Revisit age eligibility and assurance before admitting minors or opening public registration.
 - Hosted beta registration is intended to be invitation-only, controlled by deployment configuration. Self-hosted first-account setup can use a separate bootstrap path. The current prototype accepts fictional credentials and simulates both onboarding paths.
 - See [signup and account planning](../mockups/signup-notes.md) for the account data proposal, authentication guidance and privacy research. Production authentication and registration policy require their own design.
 

@@ -4,7 +4,7 @@ This document records the working product decisions from the initial design disc
 
 ## Product scope
 
-Frifim is an open-source, self-hostable household organizer. Its motto is **Home life, sorted.** The first production feature is monthly financial planning. Shared shopping lists are another planned core feature.
+Frifim is a shared space to plan, manage, and coordinate life at home. Its motto is **Home life, sorted.** Source code is freely available, and the application supports self-hosting. The first production feature is monthly financial planning. Shared shopping lists are another planned core feature.
 
 - Main navigation: Home, Finances, Shopping. The Home dashboard remains open to further design discussion.
 - Calendar can be explored later. General tasks, meal planning and document storage are outside the initial scope.
@@ -16,8 +16,8 @@ Frifim is an open-source, self-hostable household organizer. Its motto is **Home
 - Remember the last accessible household for each user. If it is unavailable, select an accessible household or present household setup.
 - Initially, assume invited adult members share responsibility and have full access to the household. Granular roles and per-item privacy are deferred.
 - The public entry is a compact, responsive homepage with the Frifim identity, motto, GitHub link and login form. Its theme and language settings are immediately accessible.
-- Initial signup checks the date of birth in the browser, requests a verification link by email, then lets the verified recipient choose a display name or nickname, password, language and theme. Households and invitations will be added later.
-- For the initial adult-only beta, signup asks for the date of birth neutrally and checks the 18-year minimum in the browser. Discard the date immediately after checking and keep age information, including the result, out of the account model and storage. Revisit age eligibility and assurance before admitting minors or opening public registration.
+- Initial signup checks the date of birth in the browser, requests a verification link by email, then lets the verified recipient choose a display name or nickname, password, language and theme. The account creation form displays the verified email in a read-only username field for password managers. Households and invitations will be added later.
+- For the initial adult-only beta, signup asks for the date of birth neutrally and checks the 18-year minimum in the browser. Discard the date immediately after checking and keep age information, including the result, out of the account model and storage. If the check fails, replace the signup form with a generic unavailable message and a link back to sign-in. Revisit age eligibility and assurance before admitting minors or opening public registration.
 - The initial application supports independent accounts and open registration controlled by deployment configuration, disabled by default outside local development. Users verify their email before creating an account. A future hosted public beta needs a separate review of eligibility, registration policy and privacy requirements. The prototype simulates earlier onboarding concepts with fictional credentials.
 - See [signup and account planning](../mockups/signup-notes.md) for the account data proposal, authentication guidance and privacy research. The initial implementation uses email verification, password-based sign-in, persistent revocable sessions and administrator-initiated password recovery.
 

@@ -47,33 +47,19 @@
   const invite = params.get('invite');
   const inviteInput = document.querySelector('#signup-form [name=invite]');
   const birthDate = document.getElementById('signup-birth-date');
-  const birthDateError = document.getElementById('birth-date-error');
-  function clearBirthDateError() {
-    birthDateError.hidden = true;
-    birthDate.removeAttribute('aria-invalid');
-  }
-  function showBirthDateError(message) {
-    birthDateError.textContent = message;
-    locale.translate(birthDateError);
-    birthDateError.hidden = false;
-    birthDate.setAttribute('aria-invalid', 'true');
-    birthDate.focus();
-  }
-  birthDate.addEventListener('input', clearBirthDateError);
   if (invite) inviteInput.value = invite;
   if (invite && !location.hash) history.replaceState(null, '', '#signup');
   document.querySelector('#household-form [name=household]').defaultValue = locale.t('Nossa casa');
-  function showScreen() {
+  function showScreen(screenOverride) {
     const hash = location.hash.slice(1);
-    const screen = ['signup', 'onboarding', 'join'].includes(hash) ? hash : 'login';
+    const screen = screenOverride || (['signup', 'onboarding', 'join'].includes(hash) ? hash : 'login');
     if (screen !== 'signup') {
       birthDate.value = '';
-      clearBirthDateError();
     }
     document.querySelectorAll('[data-auth-screen]').forEach((section) => { section.hidden = section.dataset.authScreen !== screen; });
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
-  window.addEventListener('hashchange', showScreen);
+  window.addEventListener('hashchange', () => showScreen());
   function enterApp() {
     // Neither credentials nor invitation contents are sent or stored.
     location.assign('app.html#home');
@@ -92,18 +78,14 @@
     const birthdayPending = currentMonth < month || (currentMonth === month && today.getDate() < day);
     const age = today.getFullYear() - year - Number(birthdayPending);
     birthDate.value = '';
-    if (!validDate || age < 0) {
-      showBirthDateError('Informe uma data de nascimento válida.');
-      return;
-    }
-    if (age < 18) {
-      showBirthDateError('O cadastro não está disponível para sua faixa etária.');
-      return;
-    }
-    clearBirthDateError();
-    location.hash = inviteInput.value.trim() ? 'join' : 'onboarding';
     // Clear prototype password inputs when leaving account creation.
     for (const password of event.target.querySelectorAll('input[type=password]')) password.value = '';
+    if (!validDate || age < 18) {
+      showScreen('unavailable');
+      document.querySelector('[data-auth-screen=unavailable] h2').focus();
+      return;
+    }
+    location.hash = inviteInput.value.trim() ? 'join' : 'onboarding';
   });
   document.getElementById('household-form').addEventListener('submit', (event) => {
     event.preventDefault();

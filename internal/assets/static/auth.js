@@ -10,7 +10,7 @@
   const form = document.getElementById('signup-form');
   if (!form) return;
   const date = document.getElementById('birth-date');
-  const error = document.getElementById('birth-date-error');
+  const unavailable = document.getElementById('signup-unavailable');
   const submit = form.querySelector('button[type="submit"]');
   submit.disabled = false;
   form.addEventListener('submit', (event) => {
@@ -21,9 +21,9 @@
     date.value = '';
     if (!valid) {
       event.preventDefault();
-      error.hidden = false;
-      date.focus();
+      const card = form.closest('.auth-card');
+      card.replaceChildren(unavailable.content);
+      card.querySelector('h2').focus();
     }
   });
-  date.addEventListener('input', () => { error.hidden = true; });
 })();

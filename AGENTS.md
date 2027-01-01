@@ -13,6 +13,7 @@
 
 ## Product and interface design
 
+- Use the repository-local [`frifim-feature-workflow` skill](.agents/skills/frifim-feature-workflow/SKILL.md) when planning or implementing substantial product features and design changes that require decisions with the user.
 - Read [`docs/product-design.md`](docs/product-design.md) before planning or implementing product features or interface changes. It records the agreed scope, finance and shopping workflows, household behavior, palette, and remaining design questions.
 - Use [`mockups/README.md`](mockups/README.md) to review the standalone interactive prototype. The mockups demonstrate the design direction and are separate from the Go application. The Home and shopping layouts, as well as detailed financial business rules, are still open to discussion.
 - For authentication or signup planning, also read [`mockups/signup-notes.md`](mockups/signup-notes.md).

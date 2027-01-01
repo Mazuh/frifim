@@ -71,10 +71,16 @@ templ ThemeSelect(locale i18n.Locale, value string) {
 
 templ Feedback(page Page) {
 	if page.Error != "" {
-		<p class="feedback error" role="alert">{ page.Error }</p>
+		<p class="feedback error" role="alert">
+			<span class="feedback-icon" aria-hidden="true">!</span>
+			<span>{ page.Error }</span>
+		</p>
 	}
 	if page.Message != "" {
-		<p class="feedback" role="status">{ page.Message }</p>
+		<p class="feedback" role="status">
+			<span class="feedback-icon" aria-hidden="true">✓</span>
+			<span>{ page.Message }</span>
+		</p>
 	}
 }
 

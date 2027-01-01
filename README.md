@@ -2,6 +2,8 @@
 
 **Home life, sorted.**
 
+A shared space to plan, manage, and coordinate life at home. Source code is freely available.
+
 ## Public landing page
 
 The static landing page in `docs/landing/` can be viewed without running the Go app or PostgreSQL. From the repository root, run:

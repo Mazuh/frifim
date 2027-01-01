@@ -144,12 +144,20 @@ func TestWebAccountLifecycle(t *testing.T) {
 	if page.Header().Get("Content-Language") != "es-ES" || !strings.Contains(page.Body.String(), `action="/signup/verify?lang=es-ES"`) {
 		t.Fatal("verification link did not preserve the email language on another device")
 	}
+	verifiedUsername := `type="email" name="email" value="` + email + `" autocomplete="username" readonly`
+	if !strings.Contains(page.Body.String(), verifiedUsername) {
+		t.Fatal("verified email was not rendered as a read-only username for password managers")
+	}
 	browser.get(verifyPath, http.StatusOK)
-	signup := url.Values{"token": {signupToken}, "displayName": {"Beta account"}, "locale": {"pt-BR"}, "theme": {"dark"}, "beta": {"yes"}, "password": {password}, "confirmPassword": {"mismatch"}}
+	signup := url.Values{"token": {signupToken}, "email": {"unverified@example.test"}, "displayName": {"Beta account"}, "locale": {"pt-BR"}, "theme": {"dark"}, "beta": {"yes"}, "password": {password}, "confirmPassword": {"mismatch"}}
 	page = browser.post("/signup/verify?lang=es-ES", signup, http.StatusBadRequest)
 	if page.Header().Get("Content-Language") != "pt-BR" || browser.cookie("__Host-frifim_locale") != "" {
 		t.Fatal("signup error did not use the selected language without persisting it")
 	}
+	if !strings.Contains(page.Body.String(), verifiedUsername) {
+		t.Fatal("signup error replaced the verified email with the submitted value")
+	}
+	signup.Set("email", email)
 	signup.Set("password", "short")
 	signup.Set("confirmPassword", "short")
 	browser.post("/signup/verify", signup, http.StatusBadRequest)

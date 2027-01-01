@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Frifim is an open-source, self-hostable organizer for household finances and shared shopping lists.">
+  <meta name="description" content="Frifim is a shared space to plan, manage, and coordinate life at home.">
   <title>Frifim — Home life, sorted.</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=4">
@@ -31,8 +31,8 @@
     <section class="auth-intro" aria-label="Frifim">
       <a href="index.html"><img class="auth-logo" src="assets/logo-light.svg" alt="Frifim"></a>
       <h1>A vida em casa, em ordem.</h1>
-      <p class="auth-intro-copy">Finanças e listas de compras da família, em um só lugar.</p>
-      <div class="auth-open-source"><span>Código aberto, hospedagem própria.</span><a class="github-link" href="https://github.com/Mazuh/frifim" target="_blank" rel="noopener noreferrer">Ver no GitHub <svg class="icon small"><use href="#i-up-right"/></svg></a></div>
+      <p class="auth-intro-copy">Um espaço compartilhado para planejar, gerenciar e coordenar a vida em casa.</p>
+      <div class="auth-open-source"><span>O código-fonte é de livre acesso.</span><a class="github-link" href="https://github.com/Mazuh/frifim" target="_blank" rel="noopener noreferrer">Ver no GitHub <svg class="icon small"><use href="#i-up-right"/></svg></a></div>
     </section>
     <section class="card auth-card" aria-label="Conta">
       <div data-auth-screen="login">
@@ -48,10 +48,9 @@
         <div class="auth-card-heading"><h2>Criar conta</h2><p>Uma conta para sua casa.</p></div>
         <form class="auth-form" id="signup-form" novalidate>
           <label class="form-field">Data de nascimento
-            <input id="signup-birth-date" type="date" autocomplete="off" required aria-describedby="birth-date-hint birth-date-error">
+            <input id="signup-birth-date" type="date" autocomplete="off" required aria-describedby="birth-date-hint">
             <small id="birth-date-hint">Usada apenas para verificar a idade, sem salvar a data.</small>
           </label>
-          <p class="auth-error" id="birth-date-error" role="alert" hidden></p>
           <div class="auth-form-grid">
             <label class="form-field">Nome de exibição<input name="displayName" autocomplete="nickname" placeholder="Seu nome ou apelido"></label>
             <label class="form-field">E-mail<input type="email" name="email" autocomplete="email" inputmode="email" placeholder="nome@exemplo.com"></label>
@@ -64,6 +63,10 @@
           <button type="submit" class="button primary full-width" disabled>Criar conta <svg class="icon small"><use href="#i-right"/></svg></button>
         </form>
         <p class="auth-switch">Já tem uma conta? <a href="#login">Entrar</a></p>
+      </div>
+      <div data-auth-screen="unavailable" hidden>
+        <div class="auth-card-heading"><h2 tabindex="-1">O cadastro não está disponível para você.</h2></div>
+        <p class="auth-switch"><a href="#login">Entrar</a></p>
       </div>
       <div data-auth-screen="onboarding" hidden>
         <span class="section-icon auth-step-icon"><svg class="icon"><use href="#i-home"/></svg></span>

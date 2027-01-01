@@ -30,7 +30,7 @@ type Locale struct {
 	SignupIntro        string
 	BirthDate          string
 	BirthDateHint      string
-	BirthDateError     string
+	SignupUnavailable  string
 	JavaScriptRequired string
 	CheckEmail         string
 	CheckEmailMessage  string

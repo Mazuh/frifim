@@ -38,6 +38,7 @@ h2 { font-size: 1.35rem; letter-spacing: -.025em; font-weight: 700; margin-botto
 .form { display: grid; gap: 1rem; margin-top: 1.25rem; }
 .field { display: grid; gap: .4rem; font-size: .9rem; font-weight: 600; }
 .field input, .field select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: .55rem; padding: .75rem; font-size: 1rem; font-weight: 400; }
+.field input[readonly] { color: var(--muted); background: var(--card); }
 .public-preferences select { background: var(--card); padding: .5rem .6rem; min-height: 2.75rem; }
 small { color: var(--muted); font-weight: 400; font-size: .8rem; }
 button { cursor: pointer; }

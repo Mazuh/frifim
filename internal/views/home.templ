@@ -127,15 +127,18 @@ templ Signup(page Page, email string) {
 			@CSRF(page)
 			<label class="field">
 				{ page.Locale.BirthDate }
-				<input type="date" id="birth-date" autocomplete="off" required aria-describedby="birth-date-hint birth-date-error"/>
+				<input type="date" id="birth-date" autocomplete="off" required aria-describedby="birth-date-hint"/>
 				<small id="birth-date-hint">{ page.Locale.BirthDateHint }</small>
 			</label>
-			<p class="feedback error" id="birth-date-error" role="alert" hidden>{ page.Locale.BirthDateError }</p>
 			<noscript><p>{ page.Locale.JavaScriptRequired }</p></noscript>
 			<label class="field">{ page.Locale.Email }<input type="email" name="email" value={ email } autocomplete="email" required maxlength="254"/></label>
 			<button class="primary" type="submit" disabled>{ page.Locale.Continue }</button>
 		</form>
 		<a class="switch" href="/">{ page.Locale.Login }</a>
+		<template id="signup-unavailable">
+			<h2 tabindex="-1">{ page.Locale.SignupUnavailable }</h2>
+			<a class="switch" href="/">{ page.Locale.Login }</a>
+		</template>
 	}
 }
 
@@ -146,11 +149,11 @@ templ PasswordFields(locale i18n.Locale) {
 
 templ CompleteSignup(page Page, email, token, displayName string) {
 	@PublicLayout(page, page.Locale.CompleteSignup, false) {
-		<p>{ email }</p>
 		<p>{ page.Locale.EmailConfirmed }</p>
 		<form method="post" action={ templ.URL(page.LinkAction("/signup/verify")) } class="form">
 			@CSRF(page)
 			<input type="hidden" name="token" value={ token }/>
+			<label class="field">{ page.Locale.Email }<input type="email" name="email" value={ email } autocomplete="username" readonly/></label>
 			<label class="field">{ page.Locale.DisplayName }<input type="text" name="displayName" value={ displayName } autocomplete="nickname" required maxlength="100"/></label>
 			@PasswordFields(page.Locale)
 			@LanguageSelect(page.Locale, page.Language)

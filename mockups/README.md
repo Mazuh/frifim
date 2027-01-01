@@ -6,7 +6,7 @@ From the repository root, run (requires Python 3):
 make mockups
 ```
 
-The static server binds to all network interfaces on port 8765. It runs independently of `make dev` (port 8080 by default), so both can be served at the same time. Choose another port with `make mockups MOCKUP_PORT=8766` and stop the server with Ctrl+C.
+The static server binds to all network interfaces on port 8765. It runs independently of `make dev` (port 8080 by default) and `make docs` (port 8766 by default), so all three can be served at the same time. Choose another port with `make mockups MOCKUP_PORT=8767` and stop the server with Ctrl+C.
 
 Open `http://localhost:8765/` or the laptop's LAN address on port 8765 for the public entry, login and signup flows. The signed-in interface is also directly available at `/app.html#home`, `/app.html#finance` and `/app.html#shopping` for design review. The previous hash links on `/` redirect to the appropriate app screen. An invitation can be previewed at `/?invite=example`.
 

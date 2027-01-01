@@ -2,6 +2,18 @@
 
 **Home life, sorted.**
 
+## Public landing page
+
+The static landing page in `docs/landing/` can be viewed without running the Go app or PostgreSQL. From the repository root, run:
+
+```sh
+make docs
+```
+
+Open [http://localhost:8766](http://localhost:8766), or use the computer's LAN IP and port 8766 from another device on the same Wi-Fi network. This command serves only `docs/landing/` and can run alongside the application and the mockups. Override the port with `make docs DOCS_PORT=9000`, and stop the server with Ctrl+C.
+
+To publish it on GitHub Pages, open the repository's **Settings → Pages** and choose **GitHub Actions** as the source. From the **Actions** tab, run **Publish landing page** on `main`. The manual workflow publishes only `docs/landing/`. The site uses static HTML and CSS with relative asset paths and requires no build step. See [GitHub's publishing source documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). The expected project URL is `https://mazuh.github.io/frifim/`.
+
 ## Stack and architecture
 
 Go 1.27.5, standard `net/http` and `log/slog`, templ 0.3.1118, HTMX 4.0.2, Tailwind CSS 4.3.5, PostgreSQL 19.0, pgx 5.14.1, sqlc 1.32.0, Goose 3.30.2 and Air 1.68.0. Versions are pinned in `.tool-versions`, `go.mod`, `Makefile`, frontend installation script and container definitions. Go serves locally embedded HTML resources, CSS and JavaScript. PostgreSQL runs independently and startup validates connectivity using a generated `SELECT 1` query. Migrations are embedded and run explicitly before deploying a new executable. The HTTP server handles SIGINT/SIGTERM and bounded shutdown. Future SSE handlers can manage their own write deadlines using `http.ResponseController`; background workers can use the process cancellation context.
@@ -53,7 +65,7 @@ To compare the application with the static interface prototype, run the followin
 make mockups
 ```
 
-Visit [http://localhost:8765](http://localhost:8765) or use the computer's LAN IP and port 8765. The prototype can run alongside `make dev` and does not require the database or generated assets. Use `make mockups MOCKUP_PORT=8766` to choose another port, and Ctrl+C to stop the mockup server. See the [prototype README](mockups/README.md) for available screens.
+Visit [http://localhost:8765](http://localhost:8765) or use the computer's LAN IP and port 8765. The prototype can run alongside `make dev` and does not require the database or generated assets. Use `make mockups MOCKUP_PORT=8767` to choose another port, and Ctrl+C to stop the mockup server. See the [prototype README](mockups/README.md) for available screens.
 
 ## Configuration
 

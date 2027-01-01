@@ -1,11 +1,12 @@
 SHELL := /bin/sh
 GO ?= go
 MOCKUP_PORT ?= 8765
+DOCS_PORT ?= 8766
 TOOLS := $(CURDIR)/.tools
 ENV := $(if $(wildcard .env),.env,.env.example)
 COMPOSE := docker compose --env-file $(ENV) -f deployments/compose.dev.yml
 WITH_ENV := set -a; . ./$(ENV); set +a;
-.PHONY: setup tools dev mockups generate build test test-integration lint fmt db-up db-down migrate-up migrate-down migrate-status migrate-create clean build-linux
+.PHONY: setup tools dev mockups docs generate build test test-integration lint fmt db-up db-down migrate-up migrate-down migrate-status migrate-create clean build-linux
 setup: tools
 	@test -f .env || cp .env.example .env
 	$(GO) mod download
@@ -29,6 +30,9 @@ dev: db-up generate
 
 mockups:
 	python3 -m http.server "$(MOCKUP_PORT)" --bind 0.0.0.0 --directory mockups
+
+docs:
+	python3 -m http.server "$(DOCS_PORT)" --bind 0.0.0.0 --directory docs/landing
 
 build: generate
 	mkdir -p bin

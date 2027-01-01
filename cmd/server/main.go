@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -20,20 +21,26 @@ import (
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	if err := run(logger); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, logger, os.Args[1:]); err != nil {
 		logger.Error("application failed", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(logger *slog.Logger) error {
-	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+func run(ctx context.Context, logger *slog.Logger, args []string) error {
+	if len(args) > 0 && args[0] == "healthcheck" {
 		client := http.Client{Timeout: 3 * time.Second}
 		url := "http://127.0.0.1:8080/healthz"
-		if len(os.Args) == 3 {
-			url = os.Args[2]
+		if len(args) == 2 {
+			url = args[1]
 		}
-		res, err := client.Get(url)
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return err
+		}
+		res, err := client.Do(request)
 		if err != nil {
 			return err
 		}
@@ -47,8 +54,6 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	startup, cancel := context.WithTimeout(ctx, cfg.StartupTimeout)
 	pool, err := database.Open(startup, cfg.DatabaseURL, cfg.MaxConns)
 	cancel()
@@ -56,10 +61,10 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	defer pool.Close()
-	if len(os.Args) == 3 && os.Args[1] == "migrate" {
-		return database.Migrate(ctx, pool, os.Args[2])
+	if len(args) == 2 && args[0] == "migrate" {
+		return database.Migrate(ctx, pool, args[1])
 	}
-	if len(os.Args) != 1 && !(len(os.Args) == 4 && os.Args[1] == "user" && os.Args[2] == "reset-password") {
+	if len(args) != 0 && !(len(args) == 3 && args[0] == "user" && args[1] == "reset-password") {
 		return fmt.Errorf("usage: server [migrate up|down|status | healthcheck [URL] | user reset-password EMAIL]")
 	}
 	var mailer auth.Mailer
@@ -70,11 +75,11 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	if len(os.Args) == 4 {
+	if len(args) == 3 {
 		if mailer == nil {
 			return fmt.Errorf("SMTP must be configured for password recovery")
 		}
-		if err := accounts.RequestReset(ctx, os.Args[3]); err != nil {
+		if err := accounts.RequestReset(ctx, args[2]); err != nil {
 			return fmt.Errorf("request password reset: %w", err)
 		}
 		logger.Info("password reset email accepted")
@@ -88,8 +93,13 @@ func run(logger *slog.Logger) error {
 		WriteTimeout:      cfg.WriteTimeout,
 		IdleTimeout:       cfg.IdleTimeout,
 	}
+	listener, err := net.Listen("tcp", cfg.Addr)
+	if err != nil {
+		return fmt.Errorf("listen on %s: %w", cfg.Addr, err)
+	}
+	logger.Info("listening", "addr", listener.Addr().String())
 	done := make(chan error, 1)
-	go func() { logger.Info("listening", "addr", cfg.Addr); done <- server.ListenAndServe() }()
+	go func() { done <- server.Serve(listener) }()
 	select {
 	case err := <-done:
 		return err

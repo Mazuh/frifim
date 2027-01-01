@@ -1,0 +1,212 @@
+//go:build integration
+
+package database
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/Mazuh/frifim/internal/auth"
+	web "github.com/Mazuh/frifim/internal/http"
+)
+
+const testOrigin = "https://frifim.example.test"
+
+type testBrowser struct {
+	t       *testing.T
+	handler http.Handler
+	jar     *cookiejar.Jar
+}
+
+func newTestBrowser(t *testing.T, handler http.Handler) *testBrowser {
+	t.Helper()
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &testBrowser{t: t, handler: handler, jar: jar}
+}
+
+func (b *testBrowser) cookie(name string) string {
+	b.t.Helper()
+	origin, err := url.Parse(testOrigin)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	for _, cookie := range b.jar.Cookies(origin) {
+		if cookie.Name == name {
+			return cookie.Value
+		}
+	}
+	return ""
+}
+
+func (b *testBrowser) request(method, path string, form url.Values, want int) *httptest.ResponseRecorder {
+	b.t.Helper()
+	var body io.Reader
+	if method == http.MethodPost {
+		csrf := b.cookie("__Host-frifim_csrf")
+		if csrf == "" {
+			b.t.Fatal("form submission needs a CSRF cookie")
+		}
+		form.Set("csrf", csrf)
+		body = strings.NewReader(form.Encode())
+	}
+	r := httptest.NewRequest(method, testOrigin+path, body)
+	r.Header.Set("Accept-Language", "en-US")
+	if method == http.MethodPost {
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("Origin", testOrigin)
+	}
+	for _, cookie := range b.jar.Cookies(r.URL) {
+		r.AddCookie(cookie)
+	}
+	w := httptest.NewRecorder()
+	b.handler.ServeHTTP(w, r)
+	response := w.Result()
+	b.jar.SetCookies(r.URL, response.Cookies())
+	response.Body.Close()
+	if w.Code != want {
+		b.t.Fatalf("%s %s: got status %d, want %d", method, r.URL.Path, w.Code, want)
+	}
+	return w
+}
+
+func (b *testBrowser) get(path string, want int) *httptest.ResponseRecorder {
+	b.t.Helper()
+	return b.request(http.MethodGet, path, nil, want)
+}
+
+func (b *testBrowser) post(path string, form url.Values, want int) *httptest.ResponseRecorder {
+	b.t.Helper()
+	return b.request(http.MethodPost, path, form, want)
+}
+
+func (b *testBrowser) signIn(email, password string) string {
+	b.t.Helper()
+	b.get("/", http.StatusOK)
+	w := b.post("/login", url.Values{"email": {email}, "password": {password}}, http.StatusSeeOther)
+	if w.Header().Get("Location") != "/account" {
+		b.t.Fatal("login did not redirect to account")
+	}
+	for _, cookie := range w.Result().Cookies() {
+		if cookie.Name == "__Host-frifim_session" && cookie.Value != "" {
+			if !cookie.Secure || !cookie.HttpOnly || cookie.SameSite != http.SameSiteLaxMode || cookie.Path != "/" || cookie.MaxAge < 29*24*60*60 {
+				b.t.Fatal("session cookie missing security attributes or expiry")
+			}
+			b.get("/account", http.StatusOK)
+			return cookie.Value
+		}
+	}
+	b.t.Fatal("login did not issue a session cookie")
+	return ""
+}
+
+func TestWebAccountLifecycle(t *testing.T) {
+	ctx, _, svc, mailer, email := newAccountFixture(t)
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	handler := web.New(logger, func(context.Context) error { return nil }, svc, web.Options{RegistrationEnabled: true, SecureCookies: true})
+	browser := newTestBrowser(t, handler)
+	browser.get("/", http.StatusOK)
+	browser.post("/appearance", url.Values{"locale": {"xx"}, "theme": {"system"}}, http.StatusBadRequest)
+	browser.post("/appearance", url.Values{"locale": {"es-ES"}, "theme": {"dark"}}, http.StatusSeeOther)
+	page := browser.get("/", http.StatusOK)
+	if page.Header().Get("Content-Language") != "es-ES" || !strings.Contains(page.Body.String(), `data-theme="dark"`) {
+		t.Fatal("public preferences did not persist across requests")
+	}
+	browser.post("/appearance", url.Values{"locale": {""}, "theme": {"system"}}, http.StatusSeeOther)
+	browser.get("/signup", http.StatusOK)
+	browser.post("/signup", url.Values{"email": {"not an email"}}, http.StatusBadRequest)
+	browser.post("/signup", url.Values{"email": {" " + strings.ToUpper(email) + " "}}, http.StatusOK)
+	if mailer.to != email {
+		t.Fatal("verification addressed to the wrong mailbox")
+	}
+	signupToken := mailer.token(t)
+	const password = "web account initial passphrase"
+	const changed = "web account changed passphrase"
+	const recovered = "web account recovered passphrase"
+	browser.post("/login", url.Values{"email": {email}, "password": {password}}, http.StatusUnauthorized)
+	browser.get("/signup/verify?token=invalid", http.StatusBadRequest)
+	verifyPath := "/signup/verify?token=" + url.QueryEscape(signupToken)
+	browser.get(verifyPath, http.StatusOK)
+	browser.get(verifyPath, http.StatusOK)
+	signup := url.Values{"token": {signupToken}, "displayName": {"Beta account"}, "locale": {"pt-BR"}, "theme": {"dark"}, "beta": {"yes"}, "password": {password}, "confirmPassword": {"mismatch"}}
+	browser.post("/signup/verify", signup, http.StatusBadRequest)
+	signup.Set("password", "short")
+	signup.Set("confirmPassword", "short")
+	browser.post("/signup/verify", signup, http.StatusBadRequest)
+	signup.Set("password", password)
+	signup.Set("confirmPassword", password)
+	signup.Del("beta")
+	browser.post("/signup/verify", signup, http.StatusBadRequest)
+	signup.Set("beta", "yes")
+	browser.post("/signup/verify", signup, http.StatusSeeOther)
+	browser.get("/?notice=created", http.StatusOK)
+	browser.get(verifyPath, http.StatusBadRequest)
+	firstToken := browser.signIn(email, password)
+	other := newTestBrowser(t, handler)
+	otherToken := other.signIn(email, password)
+	if firstToken == otherToken {
+		t.Fatal("separate devices share a token")
+	}
+	browser.get("/", http.StatusSeeOther)
+	page = browser.get("/account", http.StatusOK)
+	if page.Header().Get("Content-Language") != "pt-BR" || !strings.Contains(page.Body.String(), `data-theme="dark"`) {
+		t.Fatal("account preferences were not server rendered")
+	}
+	browser.post("/account", url.Values{"displayName": {" "}, "locale": {"pt-BR"}, "theme": {"dark"}}, http.StatusBadRequest)
+	browser.post("/account", url.Values{"displayName": {"Updated beta"}, "locale": {"es-ES"}, "theme": {"light"}}, http.StatusSeeOther)
+	page = other.get("/account?notice=saved", http.StatusOK)
+	if page.Header().Get("Content-Language") != "es-ES" || !strings.Contains(page.Body.String(), `data-theme="light"`) || !strings.Contains(page.Body.String(), "Updated beta") {
+		t.Fatal("preferences were not shared with the other session")
+	}
+	change := url.Values{"currentPassword": {"incorrect"}, "password": {changed}, "confirmPassword": {changed}}
+	browser.post("/account/password", change, http.StatusBadRequest)
+	change.Set("currentPassword", password)
+	change.Set("confirmPassword", "mismatch")
+	browser.post("/account/password", change, http.StatusBadRequest)
+	change.Set("confirmPassword", changed)
+	browser.post("/account/password", change, http.StatusSeeOther)
+	if browser.cookie("__Host-frifim_session") != "" {
+		t.Fatal("password change left browser session cookie")
+	}
+	other.get("/account", http.StatusSeeOther)
+	browser.get("/?notice=password", http.StatusOK)
+	browser.post("/login", url.Values{"email": {email}, "password": {password}}, http.StatusUnauthorized)
+	current := browser.signIn(email, changed)
+	browser.post("/login", url.Values{"email": {email}, "password": {changed}}, http.StatusSeeOther)
+	if _, err := svc.Authenticate(ctx, current); !errors.Is(err, auth.ErrSession) {
+		t.Fatal("relogin did not revoke previous browser session")
+	}
+	browser.get("/account", http.StatusOK)
+	other.signIn(email, changed)
+	browser.post("/logout", url.Values{}, http.StatusSeeOther)
+	other.get("/account", http.StatusOK)
+	browser.signIn(email, changed)
+	browser.post("/logout-all", url.Values{}, http.StatusSeeOther)
+	other.get("/account", http.StatusSeeOther)
+	other.signIn(email, changed)
+	if err := svc.RequestReset(ctx, email); err != nil {
+		t.Fatal(err)
+	}
+	resetToken := mailer.token(t)
+	browser.get("/reset?token=invalid", http.StatusBadRequest)
+	resetPath := "/reset?token=" + url.QueryEscape(resetToken)
+	browser.get(resetPath, http.StatusOK)
+	browser.get(resetPath, http.StatusOK)
+	reset := url.Values{"token": {resetToken}, "password": {recovered}, "confirmPassword": {"mismatch"}}
+	browser.post("/reset", reset, http.StatusBadRequest)
+	reset.Set("confirmPassword", recovered)
+	browser.post("/reset", reset, http.StatusSeeOther)
+	other.get("/account", http.StatusSeeOther)
+	browser.get(resetPath, http.StatusBadRequest)
+	browser.signIn(email, recovered)
+}

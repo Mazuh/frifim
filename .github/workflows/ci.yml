@@ -45,14 +45,10 @@ jobs:
       - name: Unit tests
         run: make test
 
-      - name: Start PostgreSQL and apply migrations
+      - name: Integration tests and coverage
         run: |
-          make db-up
-          make migrate-up
+          make test-coverage
           make migrate-status
-
-      - name: Integration tests
-        run: make test-integration
 
       - name: Stop PostgreSQL
         if: always()

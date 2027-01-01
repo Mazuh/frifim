@@ -9,7 +9,7 @@
 - Preserve embedded assets and migrations, independent unit tests, graceful shutdown, and ARM64 support. Future SSE handlers should explicitly manage write deadlines and job workers should respect cancellation.
 - After a task with a previewable interface, proactively leave the relevant local development server running and include its actual LAN URL (for example `http://192.168.1.10:8080`) in the final response. The user frequently accesses the development machine remotely from another device on the same Wi-Fi network. Bind on all interfaces for LAN testing, discover the current LAN IP, and verify the URL where feasible.
 - Use `make dev` for the Go application (port 8080), `make mockups` for the interactive prototype (port 8765), and `make docs` for the static landing page (port 8766). Treat requests to expose a preview or access it remotely as LAN-only by default. Internet-facing tunnels, proxies, port forwarding and public hosting require an explicit request. Serve only the files needed for the preview.
-- GitHub Actions CI verifies formatting, generated files, tests, PostgreSQL migrations, and Linux AMD64/ARM64 builds. Deployment is manual.
+- GitHub Actions CI verifies formatting, generated files, tests, combined handwritten Go coverage (`make test-coverage`), PostgreSQL migrations, and Linux AMD64/ARM64 builds. Deployment is manual.
 
 ## Product and interface design
 

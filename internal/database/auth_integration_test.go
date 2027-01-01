@@ -16,6 +16,7 @@ import (
 	"github.com/Mazuh/frifim/internal/auth"
 	"github.com/Mazuh/frifim/internal/i18n"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type captureMail struct{ to, body string }
@@ -40,24 +41,25 @@ func (m *captureMail) token(t *testing.T) string {
 	return ""
 }
 
-func TestAccountLifecycle(t *testing.T) {
+func newAccountFixture(t *testing.T) (context.Context, *pgxpool.Pool, *auth.Service, *captureMail, string) {
+	t.Helper()
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		t.Fatal("DATABASE_URL is required")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	t.Cleanup(cancel)
 	pool, err := Open(ctx, dsn, 4)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 	var random [8]byte
 	if _, err := rand.Read(random[:]); err != nil {
 		t.Fatal(err)
 	}
 	email := "frifim-test-" + hex.EncodeToString(random[:]) + "@example.test"
-	defer func() {
+	t.Cleanup(func() {
 		cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if _, err := pool.Exec(cleanup, "DELETE FROM users WHERE email = $1", email); err != nil {
@@ -66,12 +68,17 @@ func TestAccountLifecycle(t *testing.T) {
 		if _, err := pool.Exec(cleanup, "DELETE FROM account_tokens WHERE email = $1", email); err != nil {
 			t.Error(err)
 		}
-	}()
+	})
 	mailer := &captureMail{}
 	svc, err := auth.New(ctx, pool, mailer, "https://frifim.example.test")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return ctx, pool, svc, mailer, email
+}
+
+func TestAccountLifecycle(t *testing.T) {
+	ctx, pool, svc, mailer, email := newAccountFixture(t)
 	locale := i18n.NewCatalog().Match("pt-BR")
 	if err := svc.BeginSignup(ctx, " "+strings.ToUpper(email)+" ", locale); err != nil {
 		t.Fatal(err)

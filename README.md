@@ -131,13 +131,20 @@ make fmt
 make lint
 make test
 make test-integration
+make test-coverage
 ```
 
 Edit `.templ` files, SQL migrations and queries, and `internal/assets/input.css`. Commit generated `*_templ.go`, `internal/database/queries/*.go`, compiled `internal/assets/static/app.css`, vendored `htmx.min.js` and frontend license files, `go.mod` and `go.sum`. Keep `.tools/`, `bin/`, `tmp/` and local environment files out of Git. Unit tests require no database; integration tests have an `integration` build tag and use the development DSN. `make lint` uses Go vet and formatting checks. `make clean` removes build outputs.
 
+### Code coverage
+
+`make test-coverage` starts the development database, applies migrations and runs the unit and integration tests with cross-package statement coverage. The combined report excludes generated templ and sqlc Go code and enforces a minimum of 80% coverage for handwritten Go code.
+
+The function report and locally viewable HTML report are written to `tmp/coverage/functions.txt` and `tmp/coverage/coverage.html`. The Make variable `COVERAGE_MIN` configures the threshold.
+
 ## Continuous integration
 
-GitHub Actions runs on every pull request, push to `main`, and manual invocation from the Actions tab. It checks generated files and formatting, runs linting and unit tests, applies migrations and runs integration tests against temporary PostgreSQL, and builds Linux AMD64/ARM64 executables and production container images. Deployments remain manual.
+GitHub Actions runs on every pull request, push to `main`, and manual invocation from the Actions tab. It checks generated files and formatting, runs linting and unit tests, applies migrations and runs integration tests against temporary PostgreSQL, enforces the combined coverage threshold and reports it in the job summary, and builds Linux AMD64/ARM64 executables and production container images. Deployments remain manual.
 
 ## Production builds
 

@@ -2,11 +2,12 @@ SHELL := /bin/sh
 GO ?= go
 MOCKUP_PORT ?= 8765
 DOCS_PORT ?= 8766
+COVERAGE_MIN ?= 80
 TOOLS := $(CURDIR)/.tools
 ENV := $(if $(wildcard .env),.env,.env.example)
 COMPOSE := docker compose --env-file $(ENV) -f deployments/compose.dev.yml
 WITH_ENV := set -a; . ./$(ENV); set +a;
-.PHONY: setup tools dev mockups docs generate build test test-integration lint fmt db-up mail-up db-down migrate-up migrate-down migrate-status migrate-create clean build-linux
+.PHONY: setup tools dev mockups docs generate build test test-integration test-coverage lint fmt db-up mail-up db-down migrate-up migrate-down migrate-status migrate-create clean build-linux
 setup: tools
 	@test -f .env || cp .env.example .env
 	$(GO) mod download
@@ -48,7 +49,14 @@ test:
 	$(GO) test ./...
 
 test-integration: db-up
-	$(WITH_ENV) $(GO) test -tags=integration -count=1 ./internal/database
+	$(MAKE) migrate-up
+	$(WITH_ENV) $(GO) test -tags=integration -count=1 ./...
+
+test-coverage: db-up
+	$(MAKE) migrate-up
+	mkdir -p tmp/coverage
+	$(WITH_ENV) $(GO) test -tags=integration -count=1 -covermode=atomic -coverpkg=./... -coverprofile=tmp/coverage/all.out ./...
+	sh scripts/coverage.sh "$(GO)" tmp/coverage/all.out "$(COVERAGE_MIN)"
 
 lint:
 	$(GO) vet ./...

@@ -5,7 +5,6 @@ import "golang.org/x/text/language"
 // Locale contains translated UI and email messages.
 type Locale struct {
 	Tag                language.Tag
-	HelloWorld         string
 	Motto              string
 	Intro              string
 	OpenSource         string
@@ -72,7 +71,6 @@ type Catalog struct {
 func NewCatalog() Catalog {
 	locales := []Locale{
 		{Tag: language.AmericanEnglish,
-			HelloWorld:         "Hello World",
 			Motto:              "Home life, sorted.",
 			Intro:              "Organize your household finances and shopping lists.",
 			OpenSource:         "Open source, self-hosted.",
@@ -131,7 +129,6 @@ func NewCatalog() Catalog {
 			ResetEmail:         "Open this link to choose a new password. The link expires in one hour. If you did not request it, contact your administrator.",
 		},
 		{Tag: language.BrazilianPortuguese,
-			HelloWorld:         "Olá, mundo",
 			Motto:              "A vida em casa, em ordem.",
 			Intro:              "Organize as finanças e listas de compras da sua casa.",
 			OpenSource:         "Código aberto, hospedagem própria.",
@@ -190,7 +187,6 @@ func NewCatalog() Catalog {
 			ResetEmail:         "Abra este link para escolher uma nova senha. O link expira em uma hora. Se você não o solicitou, fale com o administrador.",
 		},
 		{Tag: language.EuropeanSpanish,
-			HelloWorld:         "Hola, mundo",
 			Motto:              "La vida en casa, en orden.",
 			Intro:              "Organiza las finanzas y las listas de la compra de tu hogar.",
 			OpenSource:         "Código abierto, alojamiento propio.",

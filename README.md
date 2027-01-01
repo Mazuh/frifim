@@ -67,7 +67,7 @@ Visit [http://localhost:8765](http://localhost:8765) or use the computer's LAN I
 
 ### Authentication
 
-Development registration is enabled through `REGISTRATION_ENABLED`. The application emails a 24-hour signup link, which lets the verified recipient choose a display name and password. Open the local test inbox at [http://localhost:8025](http://localhost:8025). Mailpit captures mail locally. Use fictional addresses and passwords for HTTP development testing. If connecting from another device, set `APP_BASE_URL` to the development machine's LAN origin so links point to that address. The inbox and SMTP ports bind to loopback.
+Development registration is enabled through `REGISTRATION_ENABLED`. If you already have a `.env` from an earlier version, copy the new authentication settings from `.env.example` into it, keeping your existing database credentials. The application emails a 24-hour signup link, which lets the verified recipient choose a display name and password. Open the local test inbox at [http://localhost:8025](http://localhost:8025). Mailpit captures mail locally. Use fictional addresses and passwords for HTTP development testing. If connecting from another device, set `APP_BASE_URL` to the development machine's LAN origin so links point to that address. The inbox and SMTP ports bind to loopback.
 
 The account screen supports language, appearance, display name, changing the password, signing out of the current session, and signing out of all sessions. Passwords are hashed with Argon2id. Sessions have a 30-day absolute expiry, and email links use separately generated random tokens with stored SHA-256 digests.
 
@@ -77,7 +77,7 @@ For administrator-assisted password recovery, run the following from the server 
 bin/frifim user reset-password user@example.com
 ```
 
-Configure `SMTP_ADDR`, `SMTP_FROM`, `SMTP_USERNAME` and `SMTP_PASSWORD` for a STARTTLS SMTP service, and `APP_BASE_URL` for the public HTTPS origin. Registration defaults to disabled. The development options `AUTH_ALLOW_INSECURE_HTTP=true` and `SMTP_STARTTLS=false` are intended for local testing. Rate limits use the directly connected peer address and a bounded in-process store; configure any future reverse proxy and public registration policy deliberately.
+Configure `SMTP_ADDR`, `SMTP_FROM`, `SMTP_USERNAME` and `SMTP_PASSWORD` for a STARTTLS SMTP service, and `APP_BASE_URL` for the public HTTPS origin. Registration defaults to disabled. Closing registration prevents new signup-link requests, and links already issued can be used until their 24-hour expiry. The development options `AUTH_ALLOW_INSECURE_HTTP=true` and `SMTP_STARTTLS=false` are intended for local testing. Rate limits use the directly connected peer address and a bounded in-process store; configure any future reverse proxy and public registration policy deliberately.
 
 ## Configuration
 
@@ -102,13 +102,13 @@ Copy `.env.example` to `.env` and set values using shell-compatible syntax, quot
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | Optional SMTP credentials |
 | `SMTP_STARTTLS` | `true` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Compose initialization values |
-| `APP_PORT`, `APP_VERSION` | Production Compose host port and image tag |
+| `APP_BIND_ADDR`, `APP_PORT`, `APP_VERSION` | Production Compose listener address (loopback by default), host port and image tag |
 
 Use a URL-encoded password in a DSN when it contains special characters. PostgreSQL credentials are initialized on first volume creation; changing the environment alone does not rotate existing credentials.
 
 ## Internationalization
 
-Frifim supports English (United States, `en-US`), Portuguese (Brazil, `pt-BR`), and Spanish (Spain, `es-ES`). English is the default when the browser has no supported language preference. The server selects a locale using `Accept-Language`, sets the document language, and renders centralized translations from `internal/i18n`. Source code and technical documentation use English.
+Frifim supports English (United States, `en-US`), Portuguese (Brazil, `pt-BR`), and Spanish (Spain, `es-ES`). English is the default when the browser has no supported language preference. The server selects a locale using the authenticated account preference or the public browser preference, falling back to `Accept-Language`. It sets the document language and renders centralized translations from `internal/i18n`. Source code and technical documentation use English.
 
 ## Database management
 
@@ -148,7 +148,7 @@ make build-linux
 file bin/frifim-linux-*
 ```
 
-The Linux executables support AMD64 and ARM64, with CGO disabled. They contain compiled HTML components, static CSS, HTMX and SQL migrations. Production requires only an executable and a reachable PostgreSQL service. The executable exposes `migrate up`, `migrate status`, `migrate down` and `healthcheck [URL]` commands.
+The Linux executables support AMD64 and ARM64, with CGO disabled. They contain compiled HTML components, static CSS, HTMX and SQL migrations. Production requires an executable, a reachable PostgreSQL service and an HTTPS frontend. Configure SMTP for signup and administrator-assisted recovery. The executable exposes `migrate up`, `migrate status`, `migrate down`, `healthcheck [URL]` and `user reset-password EMAIL` commands.
 
 ## Docker Compose deployment (recommended)
 
@@ -160,7 +160,7 @@ chmod 600 .env.production
 openssl rand -hex 32
 ```
 
-Replace both password placeholders with the generated value. Keep `DATABASE_URL` pointed at the Compose service `db`. Set `APP_VERSION` to a release identifier for updates. Then:
+Replace both password placeholders with the generated value. Keep `DATABASE_URL` pointed at the Compose service `db`. Set `APP_VERSION` to a release identifier for updates and set `APP_BASE_URL` to the actual HTTPS origin. Configure a TLS-terminating reverse proxy on the same host to forward requests to the loopback app port while preserving the original Host. Exclude query strings on `/signup/verify` and `/reset` from access logs because they carry one-time credentials. Configure SMTP before enabling registration. Then:
 
 ```sh
 docker compose --env-file .env.production -f deployments/compose.prod.yml up -d --build
@@ -168,7 +168,7 @@ docker compose --env-file .env.production -f deployments/compose.prod.yml ps -a
 docker compose --env-file .env.production -f deployments/compose.prod.yml logs app migrate
 ```
 
-Compose waits for PostgreSQL, runs the one-shot embedded Goose migration command, and then starts the non-root application container. PostgreSQL is stored in a named volume and has no published host port. `/healthz` checks SQL connectivity. Visit `http://SERVER_LAN_IP:8080` (or your configured `APP_PORT`). The scratch runtime contains only the executable and CA certificates. To explicitly build another architecture, use `docker build --platform linux/amd64 -t frifim:amd64 .` or `docker build --platform linux/arm64 -t frifim:arm64 .`.
+Compose waits for PostgreSQL, runs the one-shot embedded Goose migration command, and then starts the non-root application container. PostgreSQL is stored in a named volume and has no published host port. `/healthz` checks SQL connectivity. Visit the HTTPS origin configured in `APP_BASE_URL`. The Compose application port binds to loopback by default for the reverse proxy. The scratch runtime contains only the executable and CA certificates. To explicitly build another architecture, use `docker build --platform linux/amd64 -t frifim:amd64 .` or `docker build --platform linux/arm64 -t frifim:arm64 .`.
 
 ## Native Linux deployment
 
@@ -185,12 +185,12 @@ On the application host choose the executable matching `uname -m` (`aarch64` for
 sudo useradd --system --no-create-home --shell /usr/sbin/nologin frifim
 sudo install -d /opt/frifim /etc/frifim
 sudo install -m 755 bin/frifim-linux-arm64 /opt/frifim/frifim
-sudo install -m 600 .env.example /etc/frifim/frifim.env
+sudo install -m 600 deployments/production.env.example /etc/frifim/frifim.env
 sudoedit /etc/frifim/frifim.env
 sudo install -m 644 deployments/frifim.service /etc/systemd/system/frifim.service
 ```
 
-Set `DATABASE_URL` for the actual host, database and credentials. Use certificate-verified TLS for remote database connections where supported. The root-owned environment file is read by systemd. To apply migrations, export it in a privileged shell and run the executable as the service user:
+Set `DATABASE_URL` for the actual host, database and credentials, `HTTP_ADDR` to the loopback listener, and `APP_BASE_URL` to the actual HTTPS origin. Use certificate-verified TLS for remote database connections where supported. Configure the HTTPS reverse proxy as in the Compose instructions. The root-owned environment file is read by systemd. To apply migrations, export it in a privileged shell and run the executable as the service user:
 
 ```sh
 sudo sh -c 'set -a; . /etc/frifim/frifim.env; set +a; exec runuser -u frifim -- /opt/frifim/frifim migrate up'
@@ -200,7 +200,7 @@ sudo systemctl status frifim
 sudo journalctl -u frifim -f
 ```
 
-Use `sudo systemctl restart frifim` after changing configuration. Ensure the application port is reachable on the trusted LAN.
+Use `sudo systemctl restart frifim` after changing configuration. Access the configured HTTPS origin through the reverse proxy. For fictional-account LAN testing use the explicit HTTP development settings described in the authentication section.
 
 ## Raspberry Pi
 

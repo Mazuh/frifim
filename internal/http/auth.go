@@ -273,7 +273,7 @@ func (a *application) signup(w http.ResponseWriter, r *http.Request) {
 		a.renderInfo(w, r, page, http.StatusForbidden, page.Locale.ClosedRegistration, false)
 		return
 	}
-	if r.Method == http.MethodGet {
+	if r.Method != http.MethodPost {
 		a.render(w, r, page, http.StatusOK, views.Signup(page, ""))
 		return
 	}
@@ -305,6 +305,7 @@ func preferences(r *http.Request) auth.Preferences {
 	return auth.Preferences{DisplayName: r.PostForm.Get("displayName"), Locale: r.PostForm.Get("locale"), Theme: r.PostForm.Get("theme")}
 }
 
+// Closing signup prevents new links, while outstanding links remain usable until expiry.
 func (a *application) verify(w http.ResponseWriter, r *http.Request) {
 	page := a.publicPage(w, r)
 	token := r.URL.Query().Get("token")
@@ -327,7 +328,7 @@ func (a *application) verify(w http.ResponseWriter, r *http.Request) {
 		a.failed(w, r, page, err)
 		return
 	}
-	if r.Method == http.MethodGet {
+	if r.Method != http.MethodPost {
 		a.render(w, r, page, http.StatusOK, views.CompleteSignup(page, email, token, ""))
 		return
 	}
@@ -382,7 +383,7 @@ func (a *application) reset(w http.ResponseWriter, r *http.Request) {
 		a.failed(w, r, page, err)
 		return
 	}
-	if r.Method == http.MethodGet {
+	if r.Method != http.MethodPost {
 		a.render(w, r, page, http.StatusOK, views.Reset(page, token))
 		return
 	}
@@ -413,7 +414,7 @@ func (a *application) account(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := a.accountPage(w, r, user)
-	if r.Method == http.MethodGet {
+	if r.Method != http.MethodPost {
 		if r.URL.Query().Get("notice") == "saved" {
 			page.Message = page.Locale.PreferencesSaved
 		}

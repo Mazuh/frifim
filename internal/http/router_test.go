@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/Mazuh/frifim/internal/auth"
 )
 
 func TestRoutes(t *testing.T) {
@@ -133,6 +135,78 @@ func TestDevelopmentCSRFWithNullOrigin(t *testing.T) {
 		handler.ServeHTTP(w, r)
 		if w.Code != tc.want {
 			t.Errorf("development Origin: null form status = %d, want %d", w.Code, tc.want)
+		}
+	}
+}
+
+// verificationStub models a valid outstanding link independently of registration mode.
+type verificationStub struct {
+	Accounts
+	completed bool
+}
+
+func (s *verificationStub) SignupEmail(_ context.Context, token string) (string, error) {
+	if token != "issued-token" {
+		return "", auth.ErrToken
+	}
+	return "recipient@example.test", nil
+}
+func (s *verificationStub) CompleteSignup(_ context.Context, token, password string, prefs auth.Preferences, beta bool) error {
+	if token != "issued-token" || !beta {
+		return auth.ErrToken
+	}
+	s.completed = true
+	return nil
+}
+func TestOutstandingSignupWhileClosed(t *testing.T) {
+	accounts := &verificationStub{}
+	handler := New(slog.Default(), func(context.Context) error { return nil }, accounts, Options{})
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/signup/verify?token=issued-token", nil))
+	if w.Code != http.StatusOK || accounts.completed {
+		t.Fatalf("valid issued link GET = %d, completed=%t", w.Code, accounts.completed)
+	}
+	var csrf *http.Cookie
+	for _, cookie := range w.Result().Cookies() {
+		if cookie.Name == "frifim_csrf" {
+			csrf = cookie
+		}
+	}
+	if csrf == nil {
+		t.Fatal("missing CSRF cookie")
+	}
+	w = httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodPost, "/signup/verify", strings.NewReader("csrf="+csrf.Value+"&token=issued-token&displayName=Beta&theme=system&password=fictional+strong+password&confirmPassword=fictional+strong+password&beta=yes"))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.AddCookie(csrf)
+	handler.ServeHTTP(w, r)
+	if w.Code != http.StatusSeeOther || !accounts.completed {
+		t.Fatalf("valid issued link POST = %d, completed=%t", w.Code, accounts.completed)
+	}
+}
+
+func (s *verificationStub) CheckReset(_ context.Context, token string) error {
+	if token != "issued-token" {
+		return auth.ErrToken
+	}
+	return nil
+}
+func (s *verificationStub) Authenticate(_ context.Context, token string) (auth.Account, error) {
+	return auth.Account{Email: "recipient@example.test", DisplayName: "Beta", Theme: "dark"}, nil
+}
+
+func TestHeadRoutesAreReadOnly(t *testing.T) {
+	accounts := &verificationStub{}
+	handler := New(slog.Default(), func(context.Context) error { return nil }, accounts, Options{RegistrationEnabled: true})
+	for _, path := range []string{"/signup", "/signup/verify?token=issued-token", "/reset?token=issued-token", "/account"} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodHead, path, nil)
+		if path == "/account" {
+			r.AddCookie(&http.Cookie{Name: "frifim_session", Value: "test-session"})
+		}
+		handler.ServeHTTP(w, r)
+		if w.Code != http.StatusOK || accounts.completed {
+			t.Errorf("HEAD %s returned %d, completed=%t", path, w.Code, accounts.completed)
 		}
 	}
 }

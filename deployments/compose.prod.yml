@@ -4,7 +4,7 @@ x-app: &app
   environment:
     DATABASE_URL: ${DATABASE_URL:?provide DATABASE_URL}
     HTTP_ADDR: ':8080'
-    APP_BASE_URL: ${APP_BASE_URL:-https://localhost:8080}
+    APP_BASE_URL: ${APP_BASE_URL:?provide the HTTPS origin}
     REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-false}
     SMTP_ADDR: ${SMTP_ADDR:-}
     SMTP_FROM: ${SMTP_FROM:-}
@@ -47,7 +47,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 30s
     ports:
-      - '${APP_PORT:-8080}:8080'
+      - '${APP_BIND_ADDR:-127.0.0.1}:${APP_PORT:-8080}:8080'
     depends_on:
       migrate:
         condition: service_completed_successfully

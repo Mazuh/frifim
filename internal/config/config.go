@@ -83,6 +83,9 @@ func Load() (Config, error) {
 		return c, fmt.Errorf("SMTP_ADDR is required when registration is enabled")
 	}
 	if c.SMTPAddr != "" {
+		if os.Getenv("APP_BASE_URL") == "" {
+			return c, fmt.Errorf("APP_BASE_URL is required for account email links")
+		}
 		host, port, err := net.SplitHostPort(c.SMTPAddr)
 		if err != nil || host == "" || port == "" {
 			return c, fmt.Errorf("SMTP_ADDR must be host:port")

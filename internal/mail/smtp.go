@@ -4,6 +4,7 @@ package mail
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/tls"
 	"fmt"
 	"mime"
@@ -11,6 +12,7 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"strings"
 	"time"
 )
 
@@ -67,20 +69,15 @@ func (s SMTP) Send(ctx context.Context, to, subject, body string) error {
 	if err := client.Rcpt(to); err != nil {
 		return fmt.Errorf("SMTP rejected recipient")
 	}
-	var message bytes.Buffer
-	fmt.Fprintf(&message, "From: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n", s.From, to, mime.QEncoding.Encode("UTF-8", subject))
-	encoded := quotedprintable.NewWriter(&message)
-	if _, err := encoded.Write([]byte(body)); err != nil {
-		return fmt.Errorf("encode email: %w", err)
-	}
-	if err := encoded.Close(); err != nil {
-		return fmt.Errorf("close email encoding: %w", err)
+	message, err := encodeMessage(s.From, to, subject, body)
+	if err != nil {
+		return err
 	}
 	writer, err := client.Data()
 	if err != nil {
 		return fmt.Errorf("SMTP DATA rejected")
 	}
-	if _, err := writer.Write(message.Bytes()); err != nil {
+	if _, err := writer.Write(message); err != nil {
 		return fmt.Errorf("SMTP message write failed")
 	}
 	if err := writer.Close(); err != nil {
@@ -89,4 +86,18 @@ func (s SMTP) Send(ctx context.Context, to, subject, body string) error {
 	// The message has been accepted even if QUIT fails.
 	_ = client.Quit()
 	return nil
+}
+
+func encodeMessage(from, to, subject, body string) ([]byte, error) {
+	var message bytes.Buffer
+	domain := from[strings.LastIndexByte(from, '@')+1:]
+	fmt.Fprintf(&message, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n", from, to, mime.QEncoding.Encode("UTF-8", subject), time.Now().UTC().Format(time.RFC1123Z), rand.Text(), domain)
+	encoded := quotedprintable.NewWriter(&message)
+	if _, err := encoded.Write([]byte(body)); err != nil {
+		return nil, fmt.Errorf("encode email: %w", err)
+	}
+	if err := encoded.Close(); err != nil {
+		return nil, fmt.Errorf("close email encoding: %w", err)
+	}
+	return message.Bytes(), nil
 }

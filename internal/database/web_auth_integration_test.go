@@ -21,9 +21,10 @@ import (
 const testOrigin = "https://frifim.example.test"
 
 type testBrowser struct {
-	t       *testing.T
-	handler http.Handler
-	jar     *cookiejar.Jar
+	t        *testing.T
+	handler  http.Handler
+	jar      *cookiejar.Jar
+	language string
 }
 
 func newTestBrowser(t *testing.T, handler http.Handler) *testBrowser {
@@ -32,7 +33,7 @@ func newTestBrowser(t *testing.T, handler http.Handler) *testBrowser {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &testBrowser{t: t, handler: handler, jar: jar}
+	return &testBrowser{t: t, handler: handler, jar: jar, language: "en-US"}
 }
 
 func (b *testBrowser) cookie(name string) string {
@@ -61,7 +62,7 @@ func (b *testBrowser) request(method, path string, form url.Values, want int) *h
 		body = strings.NewReader(form.Encode())
 	}
 	r := httptest.NewRequest(method, testOrigin+path, body)
-	r.Header.Set("Accept-Language", "en-US")
+	r.Header.Set("Accept-Language", b.language)
 	if method == http.MethodPost {
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.Header.Set("Origin", testOrigin)
@@ -123,23 +124,32 @@ func TestWebAccountLifecycle(t *testing.T) {
 		t.Fatal("public preferences did not persist across requests")
 	}
 	browser.post("/appearance", url.Values{"locale": {""}, "theme": {"system"}}, http.StatusSeeOther)
+	browser.language = "es-ES"
 	browser.get("/signup", http.StatusOK)
 	browser.post("/signup", url.Values{"email": {"not an email"}}, http.StatusBadRequest)
 	browser.post("/signup", url.Values{"email": {" " + strings.ToUpper(email) + " "}}, http.StatusOK)
-	if mailer.to != email {
-		t.Fatal("verification addressed to the wrong mailbox")
+	if mailer.to != email || mailer.subject != "Termina de crear tu cuenta de Frifim" || mailer.link(t).Query().Get("lang") != "es-ES" {
+		t.Fatal("verification email had the wrong recipient or language")
 	}
 	signupToken := mailer.token(t)
+	verifyPath := mailer.link(t).RequestURI()
+	browser = newTestBrowser(t, handler)
 	const password = "web account initial passphrase"
 	const changed = "web account changed passphrase"
 	const recovered = "web account recovered passphrase"
+	browser.get("/", http.StatusOK)
 	browser.post("/login", url.Values{"email": {email}, "password": {password}}, http.StatusUnauthorized)
 	browser.get("/signup/verify?token=invalid", http.StatusBadRequest)
-	verifyPath := "/signup/verify?token=" + url.QueryEscape(signupToken)
-	browser.get(verifyPath, http.StatusOK)
+	page = browser.get(verifyPath, http.StatusOK)
+	if page.Header().Get("Content-Language") != "es-ES" || !strings.Contains(page.Body.String(), `action="/signup/verify?lang=es-ES"`) {
+		t.Fatal("verification link did not preserve the email language on another device")
+	}
 	browser.get(verifyPath, http.StatusOK)
 	signup := url.Values{"token": {signupToken}, "displayName": {"Beta account"}, "locale": {"pt-BR"}, "theme": {"dark"}, "beta": {"yes"}, "password": {password}, "confirmPassword": {"mismatch"}}
-	browser.post("/signup/verify", signup, http.StatusBadRequest)
+	page = browser.post("/signup/verify?lang=es-ES", signup, http.StatusBadRequest)
+	if page.Header().Get("Content-Language") != "pt-BR" || browser.cookie("__Host-frifim_locale") != "" {
+		t.Fatal("signup error did not use the selected language without persisting it")
+	}
 	signup.Set("password", "short")
 	signup.Set("confirmPassword", "short")
 	browser.post("/signup/verify", signup, http.StatusBadRequest)
@@ -149,7 +159,10 @@ func TestWebAccountLifecycle(t *testing.T) {
 	browser.post("/signup/verify", signup, http.StatusBadRequest)
 	signup.Set("beta", "yes")
 	browser.post("/signup/verify", signup, http.StatusSeeOther)
-	browser.get("/?notice=created", http.StatusOK)
+	page = browser.get("/?notice=created", http.StatusOK)
+	if page.Header().Get("Content-Language") != "pt-BR" || browser.cookie("__Host-frifim_locale") != "pt-BR" {
+		t.Fatal("signup confirmation did not use the selected language")
+	}
 	browser.get(verifyPath, http.StatusBadRequest)
 	firstToken := browser.signIn(email, password)
 	other := newTestBrowser(t, handler)
@@ -174,12 +187,15 @@ func TestWebAccountLifecycle(t *testing.T) {
 	change.Set("confirmPassword", "mismatch")
 	browser.post("/account/password", change, http.StatusBadRequest)
 	change.Set("confirmPassword", changed)
-	browser.post("/account/password", change, http.StatusSeeOther)
+	page = browser.post("/account/password", change, http.StatusSeeOther)
 	if browser.cookie("__Host-frifim_session") != "" {
 		t.Fatal("password change left browser session cookie")
 	}
 	other.get("/account", http.StatusSeeOther)
-	browser.get("/?notice=password", http.StatusOK)
+	page = browser.get(page.Header().Get("Location"), http.StatusOK)
+	if page.Header().Get("Content-Language") != "pt-BR" || !strings.Contains(page.Body.String(), "Senha atualizada") {
+		t.Fatal("password change confirmation should respect the explicit guest language")
+	}
 	browser.post("/login", url.Values{"email": {email}, "password": {password}}, http.StatusUnauthorized)
 	current := browser.signIn(email, changed)
 	browser.post("/login", url.Values{"email": {email}, "password": {changed}}, http.StatusSeeOther)
@@ -197,16 +213,30 @@ func TestWebAccountLifecycle(t *testing.T) {
 	if err := svc.RequestReset(ctx, email); err != nil {
 		t.Fatal(err)
 	}
+	if mailer.subject != "Restablece tu contraseña de Frifim" || mailer.link(t).Query().Get("lang") != "es-ES" {
+		t.Fatal("reset email did not use the saved account language")
+	}
 	resetToken := mailer.token(t)
-	browser.get("/reset?token=invalid", http.StatusBadRequest)
-	resetPath := "/reset?token=" + url.QueryEscape(resetToken)
-	browser.get(resetPath, http.StatusOK)
-	browser.get(resetPath, http.StatusOK)
+	recovery := newTestBrowser(t, handler)
+	recovery.get("/reset?token=invalid", http.StatusBadRequest)
+	resetPath := mailer.link(t).RequestURI()
+	page = recovery.get(resetPath, http.StatusOK)
+	if page.Header().Get("Content-Language") != "es-ES" || !strings.Contains(page.Body.String(), `action="/reset?lang=es-ES"`) {
+		t.Fatal("reset link did not preserve the account language")
+	}
+	recovery.get(resetPath, http.StatusOK)
 	reset := url.Values{"token": {resetToken}, "password": {recovered}, "confirmPassword": {"mismatch"}}
-	browser.post("/reset", reset, http.StatusBadRequest)
+	page = recovery.post("/reset?lang=es-ES", reset, http.StatusBadRequest)
+	if page.Header().Get("Content-Language") != "es-ES" {
+		t.Fatal("reset error did not preserve the link language")
+	}
 	reset.Set("confirmPassword", recovered)
-	browser.post("/reset", reset, http.StatusSeeOther)
+	page = recovery.post("/reset?lang=es-ES", reset, http.StatusSeeOther)
+	page = recovery.get(page.Header().Get("Location"), http.StatusOK)
+	if page.Header().Get("Content-Language") != "es-ES" || recovery.cookie("__Host-frifim_locale") != "" {
+		t.Fatal("reset confirmation did not preserve the link language without changing browser preferences")
+	}
 	other.get("/account", http.StatusSeeOther)
-	browser.get(resetPath, http.StatusBadRequest)
-	browser.signIn(email, recovered)
+	recovery.get(resetPath, http.StatusBadRequest)
+	recovery.signIn(email, recovered)
 }

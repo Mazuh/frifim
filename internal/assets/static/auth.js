@@ -1,4 +1,12 @@
 (() => {
+  const preferences = document.querySelector('.public-preferences');
+  if (preferences && typeof preferences.requestSubmit === 'function') {
+    preferences.addEventListener('change', (event) => {
+      if (event.target instanceof HTMLSelectElement) preferences.requestSubmit();
+    });
+    preferences.querySelector('button[type="submit"]').hidden = true;
+  }
+
   const form = document.getElementById('signup-form');
   if (!form) return;
   const date = document.getElementById('birth-date');

@@ -97,7 +97,7 @@ func validPreferences(p Preferences) bool {
 	if !utf8.ValidString(p.DisplayName) || utf8.RuneCountInString(p.DisplayName) > 100 || strings.TrimSpace(p.DisplayName) == "" {
 		return false
 	}
-	if p.Locale != "" && p.Locale != "en-US" && p.Locale != "pt-BR" && p.Locale != "es-ES" {
+	if !i18n.ValidPreference(p.Locale) {
 		return false
 	}
 	return p.Theme == "system" || p.Theme == "light" || p.Theme == "dark"
@@ -126,11 +126,15 @@ func tokenHash(token string) ([]byte, bool) {
 	return digest[:], true
 }
 
-func (s *Service) sendLink(ctx context.Context, email, path, token, subject, message string) error {
+func (s *Service) sendLink(ctx context.Context, email, path, token, localeHint, subject, message string) error {
 	if s.mailer == nil {
 		return ErrDelivery
 	}
-	link := s.baseURL + path + "?" + url.Values{"token": {token}}.Encode()
+	params := url.Values{"token": {token}}
+	if localeHint != "" {
+		params.Set("lang", localeHint)
+	}
+	link := s.baseURL + path + "?" + params.Encode()
 	if err := s.mailer.Send(ctx, email, subject, message+"\n\n"+link+"\n"); err != nil {
 		return fmt.Errorf("%w: %w", ErrDelivery, err)
 	}
@@ -153,7 +157,7 @@ func (s *Service) BeginSignup(ctx context.Context, value string, locale i18n.Loc
 	if err := s.queries.CreateSignupToken(ctx, queries.CreateSignupTokenParams{Email: pgtype.Text{String: email, Valid: true}, TokenHash: hash}); err != nil {
 		return fmt.Errorf("create signup token: %w", err)
 	}
-	if err := s.sendLink(ctx, email, "/signup/verify", token, locale.VerifySubject, locale.VerifyEmail); err != nil {
+	if err := s.sendLink(ctx, email, "/signup/verify", token, locale.Tag.String(), locale.VerifySubject, locale.VerifyEmail); err != nil {
 		// A failed SMTP request may have delivered the message. Leave the token valid until expiry.
 		return err
 	}
@@ -405,8 +409,8 @@ func (s *Service) RequestReset(ctx context.Context, value string) error {
 	if err != nil {
 		return err
 	}
-	locale := i18n.NewCatalog().Match(user.Locale.String)
-	return s.sendLink(ctx, user.Email, "/reset", token, locale.ResetSubject, locale.ResetEmail)
+	locale := i18n.NewCatalog().Resolve(user.Locale.String, "")
+	return s.sendLink(ctx, user.Email, "/reset", token, user.Locale.String, locale.ResetSubject, locale.ResetEmail)
 }
 
 func (s *Service) CheckReset(ctx context.Context, token string) error {

@@ -43,6 +43,9 @@ func New(logger *slog.Logger, check func(context.Context) error, accounts Accoun
 			return
 		}
 		page := a.publicPage(w, r)
+		if r.URL.Path == "/signup/verify" || r.URL.Path == "/reset" {
+			a.applyLanguageHint(&page, r)
+		}
 		a.renderInfo(w, r, page, http.StatusForbidden, page.Locale.RequestExpired, false)
 	}))
 	mux.Handle("/", a.securityHeaders(protection.Handler(pages)))

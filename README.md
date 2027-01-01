@@ -108,7 +108,11 @@ Use a URL-encoded password in a DSN when it contains special characters. Postgre
 
 ## Internationalization
 
-Frifim supports English (United States, `en-US`), Portuguese (Brazil, `pt-BR`), and Spanish (Spain, `es-ES`). English is the default when the browser has no supported language preference. The server selects a locale using the authenticated account preference or the public browser preference, falling back to `Accept-Language`. It sets the document language and renders centralized translations from `internal/i18n`. Source code and technical documentation use English.
+Frifim supports English (United States, `en-US`), Portuguese (Brazil, `pt-BR`), and Spanish (Spain, `es-ES`). Select a language explicitly or follow the browser. The server uses the saved account preference for signed-in account pages and the browser preference cookie for public pages. Automatic language selection follows `Accept-Language`, including regional variants of supported languages, and defaults to English.
+
+Signup and password recovery links can carry the email language as a hint for guests without an explicit browser preference. Account preferences are stored independently of the browser cookie. An operator-issued password reset email uses the recipient's saved language or English when the account follows the browser.
+
+The server sets the HTML and HTTP content language. UI and email translations are typed `Locale` fields, with a separate Go file for each language in `internal/i18n`. When adding a field, update all three files. The catalog completeness test checks that each message has a nonempty translation. Source code and technical documentation use English.
 
 ## Database management
 

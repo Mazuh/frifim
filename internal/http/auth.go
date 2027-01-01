@@ -106,40 +106,63 @@ func (a *application) form(w http.ResponseWriter, r *http.Request, page views.Pa
 	return true
 }
 
-func validLocale(value string) bool {
-	return value == "" || value == "en-US" || value == "pt-BR" || value == "es-ES"
-}
 func validTheme(value string) bool { return value == "system" || value == "light" || value == "dark" }
+
+func browserLanguage(r *http.Request) string {
+	return strings.Join(r.Header.Values("Accept-Language"), ",")
+}
+
+func (a *application) setPageLanguage(page *views.Page, r *http.Request, preference string) {
+	page.Language = preference
+	page.Locale = a.catalog.Resolve(preference, browserLanguage(r))
+}
 
 func (a *application) publicPage(w http.ResponseWriter, r *http.Request) views.Page {
 	language := a.cookie(r, "locale")
-	if !validLocale(language) {
+	if !i18n.ValidPreference(language) {
 		language = ""
 	}
 	theme := a.cookie(r, "theme")
 	if !validTheme(theme) {
 		theme = "system"
 	}
-	requested := language
-	if requested == "" {
-		requested = r.Header.Get("Accept-Language")
-	}
-	return views.Page{Locale: a.catalog.Match(requested), Language: language, Theme: theme, CSRF: a.csrf(w, r), RegistrationEnabled: a.options.RegistrationEnabled}
+	page := views.Page{Theme: theme, CSRF: a.csrf(w, r), RegistrationEnabled: a.options.RegistrationEnabled}
+	a.setPageLanguage(&page, r, language)
+	return page
 }
 
 func (a *application) accountPage(w http.ResponseWriter, r *http.Request, user auth.Account) views.Page {
 	page := a.publicPage(w, r)
-	requested := user.Locale
-	if requested == "" {
-		requested = r.Header.Get("Accept-Language")
-	}
-	page.Locale = a.catalog.Match(requested)
-	page.Language = user.Locale
+	a.setPageLanguage(&page, r, user.Locale)
 	page.Theme = user.Theme
 	return page
 }
 
+// An email or confirmation link can carry a language hint for guests who have no explicit preference.
+func (a *application) applyLanguageHint(page *views.Page, r *http.Request) {
+	hint := r.URL.Query().Get("lang")
+	if hint == "" || !i18n.ValidPreference(hint) {
+		return
+	}
+	page.LanguageHint = hint
+	if page.Language == "" {
+		page.Locale = a.catalog.Resolve(hint, browserLanguage(r))
+	}
+}
+
+func (a *application) rememberLanguage(w http.ResponseWriter, value string) {
+	if value == "" {
+		a.clearCookie(w, "locale")
+		return
+	}
+	const year = 365 * 24 * 60 * 60
+	a.setCookie(w, "locale", value, time.Time{}, year)
+}
+
 func (a *application) render(w http.ResponseWriter, r *http.Request, page views.Page, status int, component templ.Component) {
+	w.Header().Set("Content-Language", page.Locale.Tag.String())
+	w.Header().Add("Vary", "Accept-Language")
+	w.Header().Add("Vary", "Cookie")
 	var output bytes.Buffer
 	if err := component.Render(r.Context(), &output); err != nil {
 		a.logger.ErrorContext(r.Context(), "render page", "error", err)
@@ -147,9 +170,6 @@ func (a *application) render(w http.ResponseWriter, r *http.Request, page views.
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Language", page.Locale.Tag.String())
-	w.Header().Add("Vary", "Accept-Language")
-	w.Header().Add("Vary", "Cookie")
 	w.WriteHeader(status)
 	if _, err := output.WriteTo(w); err != nil {
 		a.logger.DebugContext(r.Context(), "write response", "error", err)
@@ -208,6 +228,7 @@ func (a *application) home(w http.ResponseWriter, r *http.Request) {
 	case "created":
 		page.Message = page.Locale.AccountCreated
 	case "password":
+		a.applyLanguageHint(&page, r)
 		page.Message = page.Locale.PasswordChanged
 	}
 	a.render(w, r, page, http.StatusOK, views.Login(page, ""))
@@ -219,12 +240,15 @@ func (a *application) appearance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	locale, theme := r.PostForm.Get("locale"), r.PostForm.Get("theme")
-	if !validLocale(locale) || !validTheme(theme) {
+	if i18n.ValidPreference(locale) {
+		a.setPageLanguage(&page, r, locale)
+	}
+	if !i18n.ValidPreference(locale) || !validTheme(theme) {
 		a.renderInfo(w, r, page, http.StatusBadRequest, page.Locale.InvalidInput, false)
 		return
 	}
 	const year = 365 * 24 * 60 * 60
-	a.setCookie(w, "locale", locale, time.Time{}, year)
+	a.rememberLanguage(w, locale)
 	a.setCookie(w, "theme", theme, time.Time{}, year)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
@@ -308,10 +332,19 @@ func preferences(r *http.Request) auth.Preferences {
 // Closing signup prevents new links, while outstanding links remain usable until expiry.
 func (a *application) verify(w http.ResponseWriter, r *http.Request) {
 	page := a.publicPage(w, r)
+	a.applyLanguageHint(&page, r)
 	token := r.URL.Query().Get("token")
+	var prefs auth.Preferences
 	if r.Method == http.MethodPost {
 		if !a.form(w, r, page) {
 			return
+		}
+		prefs = preferences(r)
+		if i18n.ValidPreference(prefs.Locale) {
+			a.setPageLanguage(&page, r, prefs.Locale)
+		}
+		if validTheme(prefs.Theme) {
+			page.Theme = prefs.Theme
 		}
 		if !a.limiter.allow("verify-ip:"+clientIP(r), 20, 15*time.Minute) {
 			a.renderInfo(w, r, page, http.StatusTooManyRequests, page.Locale.TooManyRequests, true)
@@ -332,13 +365,6 @@ func (a *application) verify(w http.ResponseWriter, r *http.Request) {
 		a.render(w, r, page, http.StatusOK, views.CompleteSignup(page, email, token, ""))
 		return
 	}
-	prefs := preferences(r)
-	if validLocale(prefs.Locale) {
-		page.Language = prefs.Locale
-	}
-	if validTheme(prefs.Theme) {
-		page.Theme = prefs.Theme
-	}
 	password := r.PostForm.Get("password")
 	if password != r.PostForm.Get("confirmPassword") {
 		err = auth.ErrPassword
@@ -357,12 +383,14 @@ func (a *application) verify(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		a.failed(w, r, page, err)
 	default:
+		a.rememberLanguage(w, prefs.Locale)
 		http.Redirect(w, r, "/?notice=created", http.StatusSeeOther)
 	}
 }
 
 func (a *application) reset(w http.ResponseWriter, r *http.Request) {
 	page := a.publicPage(w, r)
+	a.applyLanguageHint(&page, r)
 	token := r.URL.Query().Get("token")
 	if r.Method == http.MethodPost {
 		if !a.form(w, r, page) {
@@ -404,7 +432,7 @@ func (a *application) reset(w http.ResponseWriter, r *http.Request) {
 	default:
 		a.clearCookie(w, "session")
 		a.clearCookie(w, "csrf")
-		http.Redirect(w, r, "/?notice=password", http.StatusSeeOther)
+		http.Redirect(w, r, "/?notice=password&lang="+page.Locale.Tag.String(), http.StatusSeeOther)
 	}
 }
 
@@ -425,10 +453,16 @@ func (a *application) account(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	prefs := preferences(r)
+	if i18n.ValidPreference(prefs.Locale) {
+		a.setPageLanguage(&page, r, prefs.Locale)
+	}
+	if validTheme(prefs.Theme) {
+		page.Theme = prefs.Theme
+	}
 	_, err := a.accounts.UpdatePreferences(r.Context(), user, prefs)
 	if errors.Is(err, auth.ErrInvalidInput) {
 		page.Error = page.Locale.InvalidInput
-		a.render(w, r, page, http.StatusBadRequest, views.Account(page, user.Email, user.DisplayName))
+		a.render(w, r, page, http.StatusBadRequest, views.Account(page, user.Email, prefs.DisplayName))
 		return
 	}
 	if err != nil {
@@ -472,7 +506,7 @@ func (a *application) changePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	a.clearCookie(w, "session")
 	a.clearCookie(w, "csrf")
-	http.Redirect(w, r, "/?notice=password", http.StatusSeeOther)
+	http.Redirect(w, r, "/?notice=password&lang="+page.Locale.Tag.String(), http.StatusSeeOther)
 }
 
 func (a *application) logout(w http.ResponseWriter, r *http.Request) {

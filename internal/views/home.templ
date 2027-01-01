@@ -5,7 +5,15 @@ import "github.com/Mazuh/frifim/internal/i18n"
 type Page struct {
 	Locale                                i18n.Locale
 	Theme, Language, CSRF, Message, Error string
+	LanguageHint                          string
 	RegistrationEnabled                   bool
+}
+
+func (page Page) LinkAction(path string) string {
+	if page.LanguageHint == "" {
+		return path
+	}
+	return path + "?lang=" + page.LanguageHint
 }
 
 templ Layout(page Page) {
@@ -40,23 +48,23 @@ templ CSRF(page Page) {
 
 templ LanguageSelect(locale i18n.Locale, value string) {
 	<label class="field">
-		{ locale.Language }
+		<span class="preference-label">{ locale.Language }</span>
 		<select name="locale">
-			<option value="" selected?={ value == "" }>{ locale.System }</option>
-			<option value="en-US" selected?={ value == "en-US" }>{ locale.English }</option>
-			<option value="pt-BR" selected?={ value == "pt-BR" }>{ locale.Portuguese }</option>
-			<option value="es-ES" selected?={ value == "es-ES" }>{ locale.Spanish }</option>
+			<option value="" selected?={ value == "" }>🌐 { locale.BrowserLanguage }</option>
+			for _, option := range i18n.Languages() {
+				<option value={ option.Code } lang={ option.Code } selected?={ value == option.Code }>{ option.Flag + " " + option.Name }</option>
+			}
 		</select>
 	</label>
 }
 
 templ ThemeSelect(locale i18n.Locale, value string) {
 	<label class="field">
-		{ locale.Theme }
+		<span class="preference-label">{ locale.Theme }</span>
 		<select name="theme">
-			<option value="system" selected?={ value == "system" }>{ locale.System }</option>
-			<option value="light" selected?={ value == "light" }>{ locale.Light }</option>
-			<option value="dark" selected?={ value == "dark" }>{ locale.Dark }</option>
+			<option value="system" selected?={ value == "system" }>◐ { locale.System }</option>
+			<option value="light" selected?={ value == "light" }>☀️ { locale.Light }</option>
+			<option value="dark" selected?={ value == "dark" }>🌙 { locale.Dark }</option>
 		</select>
 	</label>
 }
@@ -140,7 +148,7 @@ templ CompleteSignup(page Page, email, token, displayName string) {
 	@PublicLayout(page, page.Locale.CompleteSignup, false) {
 		<p>{ email }</p>
 		<p>{ page.Locale.EmailConfirmed }</p>
-		<form method="post" action="/signup/verify" class="form">
+		<form method="post" action={ templ.URL(page.LinkAction("/signup/verify")) } class="form">
 			@CSRF(page)
 			<input type="hidden" name="token" value={ token }/>
 			<label class="field">{ page.Locale.DisplayName }<input type="text" name="displayName" value={ displayName } autocomplete="nickname" required maxlength="100"/></label>
@@ -155,7 +163,7 @@ templ CompleteSignup(page Page, email, token, displayName string) {
 
 templ Reset(page Page, token string) {
 	@PublicLayout(page, page.Locale.PasswordReset, false) {
-		<form method="post" action="/reset" class="form">
+		<form method="post" action={ templ.URL(page.LinkAction("/reset")) } class="form">
 			@CSRF(page)
 			<input type="hidden" name="token" value={ token }/>
 			@PasswordFields(page.Locale)

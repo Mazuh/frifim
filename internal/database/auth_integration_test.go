@@ -19,14 +19,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type captureMail struct{ to, body string }
+type captureMail struct{ to, subject, body string }
 
-func (m *captureMail) Send(_ context.Context, to, _, body string) error {
+func (m *captureMail) Send(_ context.Context, to, subject, body string) error {
 	m.to = to
+	m.subject = subject
 	m.body = body
 	return nil
 }
-func (m *captureMail) token(t *testing.T) string {
+func (m *captureMail) link(t *testing.T) *url.URL {
 	t.Helper()
 	for _, line := range strings.Split(m.body, "\n") {
 		if strings.HasPrefix(line, "https://frifim.example.test/") {
@@ -34,11 +35,16 @@ func (m *captureMail) token(t *testing.T) string {
 			if err != nil {
 				t.Fatal(err)
 			}
-			return parsed.Query().Get("token")
+			return parsed
 		}
 	}
 	t.Fatal("email missing link")
-	return ""
+	return nil
+}
+
+func (m *captureMail) token(t *testing.T) string {
+	t.Helper()
+	return m.link(t).Query().Get("token")
 }
 
 func newAccountFixture(t *testing.T) (context.Context, *pgxpool.Pool, *auth.Service, *captureMail, string) {
@@ -85,6 +91,9 @@ func TestAccountLifecycle(t *testing.T) {
 	}
 	if mailer.to != email {
 		t.Fatalf("email recipient = %q", mailer.to)
+	}
+	if mailer.subject != locale.VerifySubject || !strings.Contains(mailer.body, locale.VerifyEmail) || mailer.link(t).Query().Get("lang") != "pt-BR" {
+		t.Fatal("signup email did not use the requested locale")
 	}
 	var userID string
 	if err := pool.QueryRow(ctx, "SELECT id FROM users WHERE email = $1", email).Scan(&userID); !errors.Is(err, pgx.ErrNoRows) {
@@ -167,6 +176,9 @@ func TestAccountLifecycle(t *testing.T) {
 	}
 	if err := svc.RequestReset(ctx, email); err != nil {
 		t.Fatal(err)
+	}
+	if mailer.subject != "Reset your Frifim password" || mailer.link(t).Query().Get("lang") != "" {
+		t.Fatal("automatic account preference should use the default email language and allow browser language on the reset page")
 	}
 	oldReset := mailer.token(t)
 	if err := svc.RequestReset(ctx, email); err != nil {

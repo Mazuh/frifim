@@ -47,6 +47,14 @@ Visit [http://localhost:8080](http://localhost:8080). `make dev` starts PostgreS
 
 The server binds to all interfaces by default. On another device on the same trusted Wi-Fi network, use the computer's LAN IP and port 8080. On macOS find the address with `ipconfig getifaddr en0`, or on Linux use `hostname -I`. Allow the port through your local firewall if necessary.
 
+To compare the application with the static interface prototype, run the following in a separate terminal (requires Python 3):
+
+```sh
+make mockups
+```
+
+Visit [http://localhost:8765](http://localhost:8765) or use the computer's LAN IP and port 8765. The prototype can run alongside `make dev` and does not require the database or generated assets. Use `make mockups MOCKUP_PORT=8766` to choose another port, and Ctrl+C to stop the mockup server. See the [prototype README](mockups/README.md) for available screens.
+
 ## Configuration
 
 Copy `.env.example` to `.env` and set values using shell-compatible syntax, quoting values that contain shell metacharacters. The Makefile sources this file for local commands. For direct executable use, export the variables or use your process manager. Production uses an independent environment file.

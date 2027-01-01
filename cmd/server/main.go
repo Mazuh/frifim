@@ -11,9 +11,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Mazuh/frifim/internal/auth"
 	"github.com/Mazuh/frifim/internal/config"
 	"github.com/Mazuh/frifim/internal/database"
 	web "github.com/Mazuh/frifim/internal/http"
+	"github.com/Mazuh/frifim/internal/mail"
 )
 
 func main() {
@@ -57,12 +59,30 @@ func run(logger *slog.Logger) error {
 	if len(os.Args) == 3 && os.Args[1] == "migrate" {
 		return database.Migrate(ctx, pool, os.Args[2])
 	}
-	if len(os.Args) != 1 {
-		return fmt.Errorf("usage: server [migrate up|down|status | healthcheck [URL]]")
+	if len(os.Args) != 1 && !(len(os.Args) == 4 && os.Args[1] == "user" && os.Args[2] == "reset-password") {
+		return fmt.Errorf("usage: server [migrate up|down|status | healthcheck [URL] | user reset-password EMAIL]")
+	}
+	var mailer auth.Mailer
+	if cfg.SMTPAddr != "" {
+		mailer = mail.SMTP{Address: cfg.SMTPAddr, From: cfg.SMTPFrom, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, StartTLS: cfg.SMTPStartTLS}
+	}
+	accounts, err := auth.New(ctx, pool, mailer, cfg.AppBaseURL)
+	if err != nil {
+		return err
+	}
+	if len(os.Args) == 4 {
+		if mailer == nil {
+			return fmt.Errorf("SMTP must be configured for password recovery")
+		}
+		if err := accounts.RequestReset(ctx, os.Args[3]); err != nil {
+			return fmt.Errorf("request password reset: %w", err)
+		}
+		logger.Info("password reset email accepted")
+		return nil
 	}
 	server := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           web.New(logger, func(ctx context.Context) error { return database.Check(ctx, pool) }),
+		Handler:           web.New(logger, func(ctx context.Context) error { return database.Check(ctx, pool) }, accounts, web.Options{RegistrationEnabled: cfg.RegistrationEnabled, SecureCookies: cfg.SecureCookies}),
 		ReadTimeout:       cfg.ReadTimeout,
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		WriteTimeout:      cfg.WriteTimeout,

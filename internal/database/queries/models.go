@@ -3,3 +3,41 @@
 //   sqlc v1.32.0
 
 package queries
+
+import (
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+type AccountToken struct {
+	ID         pgtype.UUID
+	UserID     pgtype.UUID
+	Email      pgtype.Text
+	TokenHash  []byte
+	Purpose    string
+	CreatedAt  pgtype.Timestamptz
+	ExpiresAt  pgtype.Timestamptz
+	ConsumedAt pgtype.Timestamptz
+}
+
+type Session struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	TokenHash []byte
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	RevokedAt pgtype.Timestamptz
+}
+
+type User struct {
+	ID                  pgtype.UUID
+	Email               string
+	DisplayName         string
+	PasswordHash        string
+	EmailVerifiedAt     pgtype.Timestamptz
+	Locale              pgtype.Text
+	Theme               string
+	BetaTermsVersion    string
+	BetaTermsAcceptedAt pgtype.Timestamptz
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+}

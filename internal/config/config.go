@@ -2,21 +2,30 @@ package config
 
 import (
 	"fmt"
+	"net"
+	"net/mail"
+	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
 type Config struct {
-	Addr              string
-	DatabaseURL       string
-	MaxConns          int32
-	ReadTimeout       time.Duration
-	ReadHeaderTimeout time.Duration
-	WriteTimeout      time.Duration
-	IdleTimeout       time.Duration
-	ShutdownTimeout   time.Duration
-	StartupTimeout    time.Duration
+	Addr                                           string
+	DatabaseURL                                    string
+	MaxConns                                       int32
+	ReadTimeout                                    time.Duration
+	ReadHeaderTimeout                              time.Duration
+	WriteTimeout                                   time.Duration
+	IdleTimeout                                    time.Duration
+	ShutdownTimeout                                time.Duration
+	StartupTimeout                                 time.Duration
+	RegistrationEnabled                            bool
+	AppBaseURL                                     string
+	SecureCookies                                  bool
+	SMTPAddr, SMTPFrom, SMTPUsername, SMTPPassword string
+	SMTPStartTLS                                   bool
 }
 
 func Load() (Config, error) {
@@ -42,6 +51,52 @@ func Load() (Config, error) {
 			return c, fmt.Errorf("%s must be a positive duration", setting.key)
 		}
 		*setting.target = d
+	}
+	for _, setting := range []struct {
+		key, fallback string
+		target        *bool
+	}{
+		{"REGISTRATION_ENABLED", "false", &c.RegistrationEnabled},
+		{"SMTP_STARTTLS", "true", &c.SMTPStartTLS},
+	} {
+		parsed, err := strconv.ParseBool(value(setting.key, setting.fallback))
+		if err != nil {
+			return c, fmt.Errorf("%s must be a boolean", setting.key)
+		}
+		*setting.target = parsed
+	}
+	allowHTTP, err := strconv.ParseBool(value("AUTH_ALLOW_INSECURE_HTTP", "false"))
+	if err != nil {
+		return c, fmt.Errorf("AUTH_ALLOW_INSECURE_HTTP must be a boolean")
+	}
+	c.AppBaseURL = strings.TrimRight(value("APP_BASE_URL", "https://localhost:8080"), "/")
+	base, err := url.Parse(c.AppBaseURL)
+	if err != nil || base.Hostname() == "" || base.User != nil || base.Path != "" || base.RawQuery != "" || base.ForceQuery || base.Fragment != "" || (base.Scheme != "https" && !(allowHTTP && base.Scheme == "http")) {
+		return c, fmt.Errorf("APP_BASE_URL must be an HTTPS origin (HTTP requires AUTH_ALLOW_INSECURE_HTTP)")
+	}
+	c.SecureCookies = base.Scheme == "https"
+	c.SMTPAddr = os.Getenv("SMTP_ADDR")
+	c.SMTPFrom = os.Getenv("SMTP_FROM")
+	c.SMTPUsername = os.Getenv("SMTP_USERNAME")
+	c.SMTPPassword = os.Getenv("SMTP_PASSWORD")
+	if c.RegistrationEnabled && c.SMTPAddr == "" {
+		return c, fmt.Errorf("SMTP_ADDR is required when registration is enabled")
+	}
+	if c.SMTPAddr != "" {
+		host, port, err := net.SplitHostPort(c.SMTPAddr)
+		if err != nil || host == "" || port == "" {
+			return c, fmt.Errorf("SMTP_ADDR must be host:port")
+		}
+		from, err := mail.ParseAddress(c.SMTPFrom)
+		if err != nil || from.Name != "" || from.Address != c.SMTPFrom {
+			return c, fmt.Errorf("SMTP_FROM must be an email address")
+		}
+		if (c.SMTPUsername == "") != (c.SMTPPassword == "") || (c.SMTPUsername != "" && !c.SMTPStartTLS) {
+			return c, fmt.Errorf("SMTP authentication requires username, password and STARTTLS")
+		}
+		if !c.SMTPStartTLS && !allowHTTP {
+			return c, fmt.Errorf("SMTP without STARTTLS requires development HTTP mode")
+		}
 	}
 	return c, nil
 }

@@ -2,24 +2,207 @@ package views
 
 import "github.com/Mazuh/frifim/internal/i18n"
 
-templ Layout(locale i18n.Locale) {
+type Page struct {
+	Locale                                i18n.Locale
+	Theme, Language, CSRF, Message, Error string
+	RegistrationEnabled                   bool
+}
+
+templ Layout(page Page) {
 	<!DOCTYPE html>
-	<html lang={ locale.Tag.String() }>
+	<html lang={ page.Locale.Tag.String() } data-theme={ page.Theme }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="color-scheme" content="light dark"/>
 			<title>Frifim</title>
+			<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"/>
 			<link rel="stylesheet" href="/assets/app.css"/>
 			<script src="/assets/htmx.min.js" defer></script>
+			<script src="/assets/auth.js" defer></script>
 		</head>
-		<body class="min-h-screen bg-white text-slate-900">
+		<body hx-history="false">
 			{ children... }
 		</body>
 	</html>
 }
 
-templ Home(locale i18n.Locale) {
-	@Layout(locale) {
-		<main class="p-8 text-2xl font-semibold">{ locale.HelloWorld }</main>
+templ Logo() {
+	<a href="/" class="brand" aria-label="Frifim">
+		<img class="logo-light" src="/assets/logo-light.svg" alt="Frifim"/>
+		<img class="logo-dark" src="/assets/logo-dark.svg" alt="Frifim"/>
+	</a>
+}
+
+templ CSRF(page Page) {
+	<input type="hidden" name="csrf" value={ page.CSRF }/>
+}
+
+templ LanguageSelect(locale i18n.Locale, value string) {
+	<label class="field">
+		{ locale.Language }
+		<select name="locale">
+			<option value="" selected?={ value == "" }>{ locale.System }</option>
+			<option value="en-US" selected?={ value == "en-US" }>{ locale.English }</option>
+			<option value="pt-BR" selected?={ value == "pt-BR" }>{ locale.Portuguese }</option>
+			<option value="es-ES" selected?={ value == "es-ES" }>{ locale.Spanish }</option>
+		</select>
+	</label>
+}
+
+templ ThemeSelect(locale i18n.Locale, value string) {
+	<label class="field">
+		{ locale.Theme }
+		<select name="theme">
+			<option value="system" selected?={ value == "system" }>{ locale.System }</option>
+			<option value="light" selected?={ value == "light" }>{ locale.Light }</option>
+			<option value="dark" selected?={ value == "dark" }>{ locale.Dark }</option>
+		</select>
+	</label>
+}
+
+templ Feedback(page Page) {
+	if page.Error != "" {
+		<p class="feedback error" role="alert">{ page.Error }</p>
+	}
+	if page.Message != "" {
+		<p class="feedback" role="status">{ page.Message }</p>
+	}
+}
+
+templ PublicLayout(page Page, title string, preferences bool) {
+	@Layout(page) {
+		if preferences {
+			<header class="topbar">
+				<form method="post" action="/appearance" class="public-preferences">
+					@CSRF(page)
+					@LanguageSelect(page.Locale, page.Language)
+					@ThemeSelect(page.Locale, page.Theme)
+					<button class="secondary" type="submit">{ page.Locale.Apply }</button>
+				</form>
+			</header>
+		}
+		<main class="auth-layout">
+			<section class="intro">
+				@Logo()
+				<h1>{ page.Locale.Motto }</h1>
+				<p>{ page.Locale.Intro }</p>
+				<p class="intro-link">{ page.Locale.OpenSource } <a href="https://github.com/Mazuh/frifim" rel="noopener noreferrer" target="_blank">{ page.Locale.GitHub } ↗</a></p>
+			</section>
+			<section class="card auth-card">
+				<h2>{ title }</h2>
+				@Feedback(page)
+				{ children... }
+			</section>
+		</main>
+	}
+}
+
+templ Login(page Page, email string) {
+	@PublicLayout(page, page.Locale.Welcome, true) {
+		<form method="post" action="/login" class="form">
+			@CSRF(page)
+			<label class="field">{ page.Locale.Email }<input type="email" name="email" value={ email } autocomplete="username" required maxlength="254"/></label>
+			<label class="field">{ page.Locale.Password }<input type="password" name="password" autocomplete="current-password" required/></label>
+			<button class="primary" type="submit">{ page.Locale.Login }</button>
+		</form>
+		if page.RegistrationEnabled {
+			<a class="switch" href="/signup">{ page.Locale.Signup }</a>
+		}
+	}
+}
+
+templ Signup(page Page, email string) {
+	@PublicLayout(page, page.Locale.Signup, false) {
+		<p>{ page.Locale.SignupIntro }</p>
+		<form method="post" action="/signup" class="form" id="signup-form">
+			@CSRF(page)
+			<label class="field">
+				{ page.Locale.BirthDate }
+				<input type="date" id="birth-date" autocomplete="off" required aria-describedby="birth-date-hint birth-date-error"/>
+				<small id="birth-date-hint">{ page.Locale.BirthDateHint }</small>
+			</label>
+			<p class="feedback error" id="birth-date-error" role="alert" hidden>{ page.Locale.BirthDateError }</p>
+			<noscript><p>{ page.Locale.JavaScriptRequired }</p></noscript>
+			<label class="field">{ page.Locale.Email }<input type="email" name="email" value={ email } autocomplete="email" required maxlength="254"/></label>
+			<button class="primary" type="submit" disabled>{ page.Locale.Continue }</button>
+		</form>
+		<a class="switch" href="/">{ page.Locale.Login }</a>
+	}
+}
+
+templ PasswordFields(locale i18n.Locale) {
+	<label class="field">{ locale.NewPassword }<input type="password" name="password" autocomplete="new-password" required minlength="15"/><small>{ locale.PasswordHint }</small></label>
+	<label class="field">{ locale.ConfirmPassword }<input type="password" name="confirmPassword" autocomplete="new-password" required/></label>
+}
+
+templ CompleteSignup(page Page, email, token, displayName string) {
+	@PublicLayout(page, page.Locale.CompleteSignup, false) {
+		<p>{ email }</p>
+		<p>{ page.Locale.EmailConfirmed }</p>
+		<form method="post" action="/signup/verify" class="form">
+			@CSRF(page)
+			<input type="hidden" name="token" value={ token }/>
+			<label class="field">{ page.Locale.DisplayName }<input type="text" name="displayName" value={ displayName } autocomplete="nickname" required maxlength="100"/></label>
+			@PasswordFields(page.Locale)
+			@LanguageSelect(page.Locale, page.Language)
+			@ThemeSelect(page.Locale, page.Theme)
+			<label class="checkbox"><input type="checkbox" name="beta" value="yes" required/> { page.Locale.BetaAck }</label>
+			<button class="primary" type="submit">{ page.Locale.Signup }</button>
+		</form>
+	}
+}
+
+templ Reset(page Page, token string) {
+	@PublicLayout(page, page.Locale.PasswordReset, false) {
+		<form method="post" action="/reset" class="form">
+			@CSRF(page)
+			<input type="hidden" name="token" value={ token }/>
+			@PasswordFields(page.Locale)
+			<button class="primary" type="submit">{ page.Locale.PasswordReset }</button>
+		</form>
+	}
+}
+
+templ Info(page Page, title, description string, retry bool) {
+	@PublicLayout(page, title, false) {
+		if description != "" {
+			<p>{ description }</p>
+		}
+		if retry && page.RegistrationEnabled {
+			<a class="switch" href="/signup">{ page.Locale.Signup }</a>
+		}
+		<a class="switch" href="/">{ page.Locale.Login }</a>
+	}
+}
+
+templ Account(page Page, email, displayName string) {
+	@Layout(page) {
+		<header class="account-header">@Logo()<form method="post" action="/logout">@CSRF(page)<button class="secondary" type="submit">{ page.Locale.SignOut }</button></form></header>
+		<main class="account-layout">
+			<h1>{ page.Locale.Account }</h1>
+			@Feedback(page)
+			<section class="card">
+				<h2>{ page.Locale.Preferences }</h2>
+				<p>{ email }</p>
+				<form method="post" action="/account" class="form">
+					@CSRF(page)
+					<label class="field">{ page.Locale.DisplayName }<input name="displayName" value={ displayName } autocomplete="nickname" required maxlength="100"/></label>
+					@LanguageSelect(page.Locale, page.Language)
+					@ThemeSelect(page.Locale, page.Theme)
+					<button class="primary" type="submit">{ page.Locale.Save }</button>
+				</form>
+			</section>
+			<section class="card">
+				<h2>{ page.Locale.PasswordChange }</h2>
+				<form method="post" action="/account/password" class="form">
+					@CSRF(page)
+					<label class="field">{ page.Locale.CurrentPassword }<input type="password" name="currentPassword" autocomplete="current-password" required/></label>
+					@PasswordFields(page.Locale)
+					<button class="primary" type="submit">{ page.Locale.PasswordChange }</button>
+				</form>
+			</section>
+			<form method="post" action="/logout-all">@CSRF(page)<button class="secondary" type="submit">{ page.Locale.SignOutAll }</button></form>
+		</main>
 	}
 }

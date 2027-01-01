@@ -50,12 +50,10 @@ make setup
 ## Running locally and development workflow
 
 ```sh
-make db-up
-make migrate-up
 make dev
 ```
 
-Visit [http://localhost:8080](http://localhost:8080). `make dev` starts PostgreSQL if needed, generates code, runs Air and watches Tailwind CSS. Save Go, templ, SQL or frontend asset files to rebuild/restart automatically. Stop the watchers with Ctrl+C. `make db-down` stops the development database and preserves its data. Run `make fmt` before committing.
+Visit [http://localhost:8080](http://localhost:8080). `make dev` starts PostgreSQL and a local Mailpit inbox, applies database migrations, generates code, runs Air and watches Tailwind CSS. Save Go, templ, SQL or frontend asset files to rebuild/restart automatically. Stop the watchers with Ctrl+C. `make db-down` stops the development database and preserves its data. Run `make fmt` before committing.
 
 The server binds to all interfaces by default. On another device on the same trusted Wi-Fi network, use the computer's LAN IP and port 8080. On macOS find the address with `ipconfig getifaddr en0`, or on Linux use `hostname -I`. Allow the port through your local firewall if necessary.
 
@@ -66,6 +64,20 @@ make mockups
 ```
 
 Visit [http://localhost:8765](http://localhost:8765) or use the computer's LAN IP and port 8765. The prototype can run alongside `make dev` and does not require the database or generated assets. Use `make mockups MOCKUP_PORT=8767` to choose another port, and Ctrl+C to stop the mockup server. See the [prototype README](mockups/README.md) for available screens.
+
+### Authentication
+
+Development registration is enabled through `REGISTRATION_ENABLED`. The application emails a 24-hour signup link, which lets the verified recipient choose a display name and password. Open the local test inbox at [http://localhost:8025](http://localhost:8025). Mailpit captures mail locally. Use fictional addresses and passwords for HTTP development testing. If connecting from another device, set `APP_BASE_URL` to the development machine's LAN origin so links point to that address. The inbox and SMTP ports bind to loopback.
+
+The account screen supports language, appearance, display name, changing the password, signing out of the current session, and signing out of all sessions. Passwords are hashed with Argon2id. Sessions have a 30-day absolute expiry, and email links use separately generated random tokens with stored SHA-256 digests.
+
+For administrator-assisted password recovery, run the following from the server with its usual deployment environment loaded. The command sends a single-use link valid for one hour to the registered address.
+
+```sh
+bin/frifim user reset-password user@example.com
+```
+
+Configure `SMTP_ADDR`, `SMTP_FROM`, `SMTP_USERNAME` and `SMTP_PASSWORD` for a STARTTLS SMTP service, and `APP_BASE_URL` for the public HTTPS origin. Registration defaults to disabled. The development options `AUTH_ALLOW_INSECURE_HTTP=true` and `SMTP_STARTTLS=false` are intended for local testing. Rate limits use the directly connected peer address and a bounded in-process store; configure any future reverse proxy and public registration policy deliberately.
 
 ## Configuration
 
@@ -82,6 +94,13 @@ Copy `.env.example` to `.env` and set values using shell-compatible syntax, quot
 | `DATABASE_URL` | Required PostgreSQL DSN; development example uses localhost |
 | `DB_MAX_CONNS` | `4` |
 | `DB_STARTUP_TIMEOUT` | `15s` |
+| `APP_BASE_URL` | Origin used in account email links |
+| `REGISTRATION_ENABLED` | `false` (enabled in the development example) |
+| `AUTH_ALLOW_INSECURE_HTTP` | `false` (development opt-in) |
+| `SMTP_ADDR` | SMTP host and port |
+| `SMTP_FROM` | Email sender address |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Optional SMTP credentials |
+| `SMTP_STARTTLS` | `true` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Compose initialization values |
 | `APP_PORT`, `APP_VERSION` | Production Compose host port and image tag |
 

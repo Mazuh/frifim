@@ -2,14 +2,14 @@
 
 ## Initial product scope
 
-Frifim is a voluntary organizer for adults in a shared household. The initial hosted beta is invitation-only, with public registration disabled. A self-hosted installation can have a separate first-account bootstrap or registration setting. The prototype simulates signup, login and household setup without sending or storing credentials.
+Frifim is a voluntary organizer for adults in a shared household. The initial application supports registration through a deployment flag. Registration is enabled for local development and disabled by default otherwise. The first implementation creates independent accounts; a public hosted beta and household invitations are future design topics. The prototype simulates earlier signup, login and household setup without sending or storing credentials.
 
 ## Proposed account data
 
 | Data | Purpose |
 | --- | --- |
 | Account ID | Stable internal identity. |
-| Email | Unique login and recovery address, with an explicit normalization policy and a verification timestamp. |
+| Email | Unique login and recovery address, stored in canonical lowercase ASCII form after trimming surrounding whitespace, with a verification timestamp. Case-sensitive local parts are outside the initial beta email policy. |
 | Display name | Human-readable name in shared household views. A nickname is sufficient and need not be unique. |
 | Password hash | Salted, adaptive password hash (for example, Argon2id). The password and its confirmation are transient inputs. |
 | Language preference | Optional supported locale (`en-US`, `pt-BR`, `es-ES`) or system language. Resolve the request's language when no explicit preference exists. |
@@ -18,9 +18,9 @@ Frifim is a voluntary organizer for adults in a shared household. The initial ho
 
 A household, its memberships, and invitations are separate records. An invitation can identify its target household and intended email, store a hash of a random token, and have expiry, revocation and redemption timestamps. The user's most recently opened household is a preference, subject to current membership. Existing invitations should be usable even when public account creation is closed, if allowed by the deployment's registration mode.
 
-For the adult-only, invitation-only beta, prompt for a date of birth without revealing the qualifying age in the question. Use the date solely in the signup UI to check the minimum age of 18, and discard it immediately after validation. The date field must be excluded from submitted account data. Keep the date, age, declaration, validation result and age-related timestamps out of account records, browser storage, logs and analytics. This is a self-reported eligibility check for the private beta. Before admitting minors or opening public registration, review the age-assurance and consent requirements that apply to the actual service. Record the version and acceptance time of any beta terms that the eventual deployment actually uses. Privacy information and any legally required consent need to be handled according to their respective purposes.
+For the initial private adult-only beta, prompt for a date of birth without revealing the qualifying age in the question. Use the date solely in the signup UI to check the minimum age of 18, and discard it immediately after validation. The date field must be excluded from submitted account data. Keep the date, age, declaration, validation result and age-related timestamps out of account records, browser storage, logs and analytics. This is a self-reported eligibility check for the private beta. Before admitting minors or opening public registration, review the age-assurance and consent requirements that apply to the actual service. Record the version and acceptance time of any beta terms that the eventual deployment actually uses. Privacy information and any legally required consent need to be handled according to their respective purposes.
 
-Use a verified email, secure account recovery, protected sessions and rate-limited authentication for the implemented application. NIST's current password guidance recommends at least 15 characters for password-only authentication, support for long passphrases and password managers, and avoiding arbitrary composition rules. [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html), [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [OWASP email verification](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html)
+The application begins signup by emailing a link to the address after the browser age check. The recipient chooses the password and display name through the expiring link, and the account is created on submission. A server administrator can issue a password reset email; authenticated users can change their password and revoke sessions. Sessions expire after 30 days. NIST's current password guidance recommends at least 15 characters for password-only authentication, support for long passphrases and password managers, and avoiding arbitrary composition rules. [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html), [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [OWASP email verification](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html)
 
 ## Privacy and age requirements to consider before hosting
 

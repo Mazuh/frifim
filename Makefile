@@ -6,7 +6,7 @@ TOOLS := $(CURDIR)/.tools
 ENV := $(if $(wildcard .env),.env,.env.example)
 COMPOSE := docker compose --env-file $(ENV) -f deployments/compose.dev.yml
 WITH_ENV := set -a; . ./$(ENV); set +a;
-.PHONY: setup tools dev mockups docs generate build test test-integration lint fmt db-up db-down migrate-up migrate-down migrate-status migrate-create clean build-linux
+.PHONY: setup tools dev mockups docs generate build test test-integration lint fmt db-up mail-up db-down migrate-up migrate-down migrate-status migrate-create clean build-linux
 setup: tools
 	@test -f .env || cp .env.example .env
 	$(GO) mod download
@@ -25,7 +25,8 @@ generate:
 	$(TOOLS)/sqlc generate
 	$(TOOLS)/tailwindcss -i internal/assets/input.css -o internal/assets/static/app.css --minify
 
-dev: db-up generate
+dev: db-up mail-up generate
+	$(MAKE) migrate-up
 	$(WITH_ENV) sh scripts/dev.sh
 
 mockups:
@@ -59,6 +60,9 @@ fmt:
 
 db-up:
 	$(COMPOSE) up -d --wait db
+
+mail-up:
+	$(COMPOSE) up -d --wait mail
 
 db-down:
 	$(COMPOSE) down
